@@ -25,10 +25,13 @@ const projects = defineCollection({
       'spycom',
       'arcview',
       'finance-ledger',
-      'chip8',
-      'stm32-lab',
+      'open-adisyon',
+      'aetherium-rust-ui',
+      'scribes-ledger',
+      'operation-marvin',
     ]),
     github: z.url().optional(),
+    githubLabel: z.string().optional(),
   }),
 });
 

@@ -3,31 +3,32 @@ title: "Spycom"
 order: 2
 categories: ["Security", "Systems"]
 domainLabel: "Security · Systems"
-status: "Prototype · Active R&D"
+status: "Private / Commercial"
 year: "2025"
-summary: "Serverless zero-knowledge encrypted peer-to-peer messaging built in Rust for infrastructure-free local Wi-Fi discovery and authenticated transport."
-stack: ["Rust", "tokio", "Zero-Knowledge", "LAN Discovery", "AEAD"]
+summary: "Serverless, zero-knowledge encrypted P2P messenger rebuilt in Rust and Android NDK using redb storage and local-only cryptographic keys."
+stack: ["Rust", "Android NDK", "redb", "Zero-Knowledge P2P", "Local Keys"]
 specs:
-  - label: "Architecture"
-    value: "Serverless P2P, zero central relay"
-  - label: "Transport"
-    value: "Encrypted TCP and UDP over local Wi-Fi"
-  - label: "Identity"
-    value: "Ephemeral cryptographic peer keys"
+  - label: "Source Status"
+    value: "Private / Commercial"
+  - label: "Storage"
+    value: "redb embedded key-value store"
+  - label: "Key Custody"
+    value: "Local-only peer keys"
 schematic: "spycom"
-github: "https://github.com/Lykablyat"
+github: "https://github.com/Lykablyat/spycom-v1-archived"
+githubLabel: "View v1 Archive"
 ---
 
 ## Overview
 
-**Spycom** eliminates central servers, cloud accounts, and metadata brokers from local communication. Devices on the same local wireless segment discover peers autonomously, verify ephemeral cryptographic fingerprints, and exchange authenticated encrypted payloads directly.
+**Spycom** is a serverless, zero-knowledge encrypted peer-to-peer messenger rebuilt in Rust with Android NDK bindings. It removes central servers, cloud relays, and external account registries from local and direct peer communication.
 
 ## Architecture & Security Model
 
-- **Zero-Knowledge Discovery:** Peers announce presence using blind ephemeral tokens over local UDP broadcast/multicast without leaking static usernames, phone numbers, or hardware identifiers in cleartext.
-- **Authenticated Session Framing:** Once a peer handshake completes over `tokio` async sockets, every frame is sealed with authenticated encryption (AEAD) and monotonic sequence nonces to prevent replay or injection attacks.
-- **Memory Hygiene:** Sensitive key material is scoped tightly in Rust ownership lifetimes and zeroized on session teardown, keeping the resident binary footprint minimal and self-contained.
+- **Rust Core & Android NDK:** Cryptographic handshakes, session framing, and peer transport live in a shared Rust library compiled into native Android libraries via the NDK.
+- **Embedded Persistence (`redb`):** Local message logs, peer states, and session metadata are stored in an ACID-backed `redb` database with no external database daemon.
+- **Local-Only Key Custody:** Identity and session keys are generated and retained strictly on the user's device, keeping key material out of third-party servers.
 
-## Engineering Focus
+## Availability
 
-Built as a white-hat study in resilient local-first networking—specifically targeting scenarios where external internet backhaul is unavailable, untrusted, or intentionally air-gapped.
+The current commercial Rust and Android NDK codebase is private. The earlier prototype release remains publicly accessible in the archived v1 repository.

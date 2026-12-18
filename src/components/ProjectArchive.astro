@@ -78,6 +78,7 @@ const categories = ['All', 'Systems', 'Security', 'Mobile', 'Embedded'] as const
                 data-year={entry.data.year}
                 data-summary={entry.data.summary}
                 data-github={entry.data.github ?? ''}
+                data-github-label={entry.data.githubLabel ?? ''}
                 data-stack={JSON.stringify(entry.data.stack)}
                 data-specs={JSON.stringify(entry.data.specs)}
               >
@@ -197,8 +198,9 @@ const categories = ['All', 'Systems', 'Security', 'Mobile', 'Embedded'] as const
         href="https://github.com/Lykablyat"
         target="_blank"
         rel="noopener noreferrer"
+        hidden
       >
-        <span>View on GitHub</span>
+        <span data-drawer-github-label>View on GitHub</span>
         <span aria-hidden="true">↗</span>
       </a>
     </footer>

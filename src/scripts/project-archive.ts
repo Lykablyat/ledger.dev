@@ -80,6 +80,7 @@ export function initProjectArchive(): void {
   const drawerProse = document.querySelector<HTMLElement>('[data-drawer-prose]');
   const drawerMeta = document.querySelector<HTMLElement>('[data-drawer-meta]');
   const drawerGithub = document.querySelector<HTMLAnchorElement>('[data-drawer-github]');
+  const drawerGithubLabel = document.querySelector<HTMLElement>('[data-drawer-github-label]');
   const drawerIris = createDrawerIrisController();
 
   // ---------------------------------------------------------------------------
@@ -258,6 +259,7 @@ export function initProjectArchive(): void {
     const status = trigger.dataset.status ?? '';
     const year = trigger.dataset.year ?? '';
     const github = trigger.dataset.github ?? '';
+    const githubLabel = trigger.dataset.githubLabel ?? '';
     const specs = parseJsonAttribute<ProjectSpec[]>(trigger.dataset.specs, []);
     const stack = parseJsonAttribute<string[]>(trigger.dataset.stack, []);
 
@@ -269,8 +271,14 @@ export function initProjectArchive(): void {
       if (github) {
         drawerGithub.href = github;
         drawerGithub.hidden = false;
+        drawerGithub.classList.toggle('btn-primary', !githubLabel);
+        drawerGithub.classList.toggle('btn-secondary', Boolean(githubLabel));
+        if (drawerGithubLabel) {
+          drawerGithubLabel.textContent = githubLabel || 'View on GitHub';
+        }
       } else {
         drawerGithub.hidden = true;
+        drawerGithub.removeAttribute('href');
       }
     }
 
