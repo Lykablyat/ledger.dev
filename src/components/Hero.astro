@@ -1,0 +1,49 @@
+---
+import { SITE } from '../data/site';
+---
+
+<section id="top" class="hero" data-hero aria-labelledby="hero-title">
+  <div class="container hero-inner" data-hero-content>
+    <div class="hero-content">
+      <h1 id="hero-title" class="hero-title">
+        {SITE.name} <span class="hero-callsign">{SITE.callsign}</span>
+      </h1>
+
+      <p class="hero-role">{SITE.role}</p>
+
+      <p class="hero-bio">{SITE.bio}</p>
+
+      <p class="hero-status" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>{SITE.labStatus}</span>
+      </p>
+
+      <div class="hero-actions">
+        <a class="btn-primary" href="#archive">
+          <span>Inspect Archive</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a
+          class="hero-text-link"
+          href={SITE.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>{SITE.githubHandle}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-plate-wrap" data-hero-plate aria-hidden="true">
+      <canvas class="hero-plate-canvas" data-hero-plate-canvas></canvas>
+    </div>
+  </div>
+
+  <div class="container hero-footer">
+    <a class="hero-scroll-hint" href="#pillars" data-hero-cue>
+      <span>Scroll</span>
+      <span aria-hidden="true">↓</span>
+    </a>
+  </div>
+</section>

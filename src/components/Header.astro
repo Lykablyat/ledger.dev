@@ -1,0 +1,31 @@
+---
+import { SITE } from '../data/site';
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand-mark" href="#top" aria-label={`${SITE.callsign} — ${SITE.name}, back to top`}>
+      <span class="brand-mark-pip" aria-hidden="true"></span>
+      <span>{SITE.callsign}</span>
+    </a>
+
+    <nav class="header-nav" aria-label="Primary">
+      <ul class="header-nav-list">
+        <li><a class="header-link" href="#pillars">Focus</a></li>
+        <li><a class="header-link" href="#archive">Archive</a></li>
+        <li>
+          <button
+            type="button"
+            class="header-link header-link-btn"
+            data-lab-open
+            aria-controls="blueprint-lab"
+            aria-expanded="false"
+          >
+            Lab
+          </button>
+        </li>
+        <li><a class="header-link" href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>

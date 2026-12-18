@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1C2026" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#0E1012"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect x="44" y="44" width="1112" height="542" fill="#15181C" stroke="#232830" stroke-width="2"/>
+  <path d="M90 190 H155 V395 H260 V455 H90 Z" fill="#EEF1F4"/>
+  <rect x="90" y="476" width="170" height="4" fill="#E86A17"/>
+  <text x="330" y="275" fill="#EEF1F4" font-family="sans-serif" font-size="76" font-weight="700" letter-spacing="1">EMRE DÜZCAN</text>
+  <text x="330" y="340" fill="#E86A17" font-family="monospace" font-size="30" letter-spacing="2">LEDGER — SOFTWARE &amp; SYSTEMS ENGINEER</text>
+  <text x="330" y="405" fill="#A2AAB6" font-family="sans-serif" font-size="26">Rust Native UI · Raw C · Zero-Knowledge P2P · 3D Geometry · STM32</text>
+  <text x="330" y="535" fill="#848E9D" font-family="monospace" font-size="20">github.com/Lykablyat · emre@ledger.dev</text>
+</svg>

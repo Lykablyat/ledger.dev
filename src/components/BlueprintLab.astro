@@ -1,0 +1,211 @@
+<button
+  type="button"
+  class="lab-edge-handle lab-edge-handle--open"
+  data-lab-handle-open
+  aria-controls="blueprint-lab"
+  aria-expanded="false"
+  aria-label="Drag left or click to open Signal Bench Lab"
+>
+  <span class="lab-handle-glyph" aria-hidden="true">◂</span>
+  <span class="lab-handle-label">Lab</span>
+</button>
+
+<div class="lab-wipe-seam" data-lab-seam aria-hidden="true"></div>
+
+<aside
+  id="blueprint-lab"
+  class="lab-layer"
+  data-lab-layer
+  aria-label="Signal Bench Lab"
+  inert
+>
+  <button
+    type="button"
+    class="lab-edge-handle lab-edge-handle--close"
+    data-lab-handle-close
+    aria-controls="blueprint-lab"
+    aria-expanded="false"
+    aria-label="Drag right or click to return to Portfolio"
+  >
+    <span class="lab-handle-glyph" aria-hidden="true">▸</span>
+    <span class="lab-handle-label">Portfolio</span>
+  </button>
+
+  <div class="container lab-shell">
+    <header class="lab-header">
+      <div class="lab-header-copy">
+        <h2 class="section-title">Signal Bench</h2>
+        <p class="lab-subtitle">
+          Zero-asset Web Audio FM synthesizer, 28-bin Hann DFT &amp; XY Lissajous monitor.
+        </p>
+      </div>
+
+      <button type="button" class="lab-return-btn" data-lab-close>
+        <span aria-hidden="true">←</span>
+        <span>Portfolio</span>
+        <kbd class="lab-kbd">Esc</kbd>
+      </button>
+    </header>
+
+    <div class="bench-frame" data-tektronix-bench>
+      <div class="bench-displays">
+        <div class="bench-cell bench-cell--scope">
+          <div class="bench-cell-bar">
+            <span class="bench-cell-label">Oscilloscope</span>
+            <span class="bench-readout" data-bench-readout>220 Hz · 2.00× · 35%</span>
+          </div>
+          <div class="bench-canvas-wrap bench-canvas-wrap--scope">
+            <canvas class="bench-canvas" data-bench-scope></canvas>
+          </div>
+        </div>
+
+        <div class="bench-cell bench-cell--xy">
+          <div class="bench-cell-bar">
+            <span class="bench-cell-label">XY Phase</span>
+            <span class="bench-cell-hint">Drag to sweep</span>
+          </div>
+          <div class="bench-canvas-wrap bench-canvas-wrap--xy">
+            <canvas class="bench-canvas bench-canvas--interactive" data-bench-xy></canvas>
+          </div>
+        </div>
+
+        <div class="bench-cell bench-cell--dft">
+          <div class="bench-cell-bar">
+            <span class="bench-cell-label">28-Bin Hann DFT</span>
+            <span class="bench-cell-hint" data-bench-peak-label>Peak 220 Hz</span>
+          </div>
+          <div class="bench-canvas-wrap bench-canvas-wrap--dft">
+            <canvas class="bench-canvas" data-bench-dft></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bench-controls">
+        <div class="bench-actions-row">
+          <button
+            type="button"
+            class="btn-primary bench-engage-btn"
+            data-bench-engage
+            aria-pressed="false"
+          >
+            <span class="bench-engage-pip" aria-hidden="true"></span>
+            <span data-bench-engage-label>Engage Signal</span>
+          </button>
+
+          <div class="bench-wave-group" role="group" aria-label="Carrier waveform">
+            <button
+              type="button"
+              class="bench-wave-btn"
+              data-bench-wave="sine"
+              aria-pressed="true"
+            >
+              Sine
+            </button>
+            <button
+              type="button"
+              class="bench-wave-btn"
+              data-bench-wave="triangle"
+              aria-pressed="false"
+            >
+              Triangle
+            </button>
+            <button
+              type="button"
+              class="bench-wave-btn"
+              data-bench-wave="sawtooth"
+              aria-pressed="false"
+            >
+              Saw
+            </button>
+          </div>
+
+          <div class="bench-presets" role="group" aria-label="Signal presets">
+            <button
+              type="button"
+              class="bench-preset-btn"
+              data-bench-preset
+              data-freq="220"
+              data-ratio="1.5"
+              data-depth="30"
+              data-wave="sine"
+            >
+              Harmonic 3:2
+            </button>
+            <button
+              type="button"
+              class="bench-preset-btn"
+              data-bench-preset
+              data-freq="146"
+              data-ratio="0.5"
+              data-depth="45"
+              data-wave="triangle"
+            >
+              Sub-Octave
+            </button>
+            <button
+              type="button"
+              class="bench-preset-btn"
+              data-bench-preset
+              data-freq="330"
+              data-ratio="3.0"
+              data-depth="65"
+              data-wave="sawtooth"
+            >
+              Telemetry Pulse
+            </button>
+          </div>
+        </div>
+
+        <div class="bench-sliders">
+          <label class="bench-slider-field">
+            <span class="bench-slider-head">
+              <span class="bench-slider-name">Carrier Freq</span>
+              <span class="bench-slider-val" data-bench-freq-val>220 Hz</span>
+            </span>
+            <input
+              class="bench-range"
+              type="range"
+              min="110"
+              max="880"
+              step="1"
+              value="220"
+              data-bench-freq
+            />
+          </label>
+
+          <label class="bench-slider-field">
+            <span class="bench-slider-head">
+              <span class="bench-slider-name">FM Ratio</span>
+              <span class="bench-slider-val" data-bench-ratio-val>2.00×</span>
+            </span>
+            <input
+              class="bench-range"
+              type="range"
+              min="0.5"
+              max="4.0"
+              step="0.05"
+              value="2.0"
+              data-bench-ratio
+            />
+          </label>
+
+          <label class="bench-slider-field">
+            <span class="bench-slider-head">
+              <span class="bench-slider-name">Mod Depth</span>
+              <span class="bench-slider-val" data-bench-depth-val>35%</span>
+            </span>
+            <input
+              class="bench-range"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value="35"
+              data-bench-depth
+            />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</aside>

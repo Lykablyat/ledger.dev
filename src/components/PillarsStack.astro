@@ -1,0 +1,45 @@
+---
+import { PILLARS } from '../data/pillars';
+import SchematicSvg from './SchematicSvg.astro';
+---
+
+<section id="pillars" class="pillars-section" aria-labelledby="pillars-heading">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="pillars-heading" class="section-title">Technical Focus</h2>
+    </header>
+
+    <div class="pillars-stack" data-pillars-stack>
+      {PILLARS.map((pillar, index) => (
+        <article
+          class="pillar-card"
+          data-pillar-card
+          style={`--card-index: ${index};`}
+          aria-labelledby={`${pillar.id}-title`}
+        >
+          <div class="pillar-grid">
+            <div class="pillar-body">
+              <h3 id={`${pillar.id}-title`} class="pillar-title">
+                {pillar.title}
+              </h3>
+
+              <p class="pillar-desc">{pillar.description}</p>
+
+              <p class="pillar-stack-line">
+                {pillar.stack.join(' · ')}
+              </p>
+            </div>
+
+            <div class="pillar-visual">
+              <SchematicSvg
+                kind={pillar.schematic}
+                framed={false}
+                label={`Technical schematic for ${pillar.title}`}
+              />
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

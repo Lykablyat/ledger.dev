@@ -1,0 +1,49 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import PillarsStack from '../components/PillarsStack.astro';
+import ProjectArchive, { type RenderedProject } from '../components/ProjectArchive.astro';
+import Footer from '../components/Footer.astro';
+import BlueprintLab from '../components/BlueprintLab.astro';
+
+const rawProjects = await getCollection('projects');
+const sortedProjects = rawProjects.sort((a, b) => a.data.order - b.data.order);
+
+const renderedProjects: RenderedProject[] = await Promise.all(
+  sortedProjects.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { entry, Content };
+  })
+);
+---
+
+<BaseLayout>
+  <Header />
+
+  <main id="main-content" tabindex="-1">
+    <Hero />
+    <PillarsStack />
+    <ProjectArchive projects={renderedProjects} />
+  </main>
+
+  <Footer />
+  <BlueprintLab />
+</BaseLayout>
+
+<script>
+  import { initHeroScroll } from '../scripts/hero-scroll';
+  import { initHeroTiltCard } from '../scripts/hero-tilt-card';
+  import { initPillarsStack } from '../scripts/pillars-stack';
+  import { initProjectArchive } from '../scripts/project-archive';
+  import { initLabWipe } from '../scripts/lab-wipe';
+  import { initTektronixBench } from '../scripts/tektronix-bench';
+
+  initHeroScroll();
+  initHeroTiltCard();
+  initPillarsStack();
+  initProjectArchive();
+  initLabWipe();
+  initTektronixBench();
+</script>

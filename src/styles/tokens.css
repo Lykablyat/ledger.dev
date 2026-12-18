@@ -1,0 +1,63 @@
+@layer reset, tokens, base, components;
+
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* Tektronix Field Manual Palette */
+    --bg-base: #0E1012;
+    --bg-surface: #15181C;
+    --bg-elevated: #1C2026;
+
+    --border-subtle: #282E38;
+    --border-strong: #404957;
+
+    --text-primary: #EEF1F4;
+    --text-secondary: #A2AAB6;
+    --text-muted: #848E9D;
+
+    /* Single bright accent moment per viewport */
+    --accent: #E86A17;
+    --accent-soft: rgba(232, 106, 23, 0.14);
+    --accent-border: rgba(232, 106, 23, 0.48);
+
+    /* Typography */
+    --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Motion Timing & Physics */
+    --dur-micro: 180ms;
+    --dur-ui: 330ms;
+    --dur-drawer-enter: 300ms;
+    --dur-drawer-exit: 220ms;
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+    --stagger-step: 24ms;
+
+    /* Layout */
+    --header-height: 60px;
+    --container-max: 1120px;
+    --gutter: clamp(1rem, 3.2vw, 2.25rem);
+
+    /* Pure CSS Matte Carbon-Fiber Twill (3–4.5% luminance delta over #0E1012) */
+    --carbon-weave-image:
+      linear-gradient(27deg, rgba(0, 0, 0, 0.16) 5px, transparent 5px),
+      linear-gradient(207deg, rgba(0, 0, 0, 0.16) 5px, transparent 5px),
+      linear-gradient(27deg, rgba(255, 255, 255, 0.032) 5px, transparent 5px),
+      linear-gradient(207deg, rgba(255, 255, 255, 0.032) 5px, transparent 5px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 10px, transparent 10px),
+      linear-gradient(rgba(255, 255, 255, 0.015) 25%, rgba(0, 0, 0, 0.08) 25%, rgba(0, 0, 0, 0.08) 50%, transparent 50%, transparent 75%, rgba(255, 255, 255, 0.02) 75%);
+    --carbon-weave-pos: 0 0, 6px 6px, 0 1px, 6px 7px, 0 0, 0 0;
+    --carbon-weave-size: 12px 12px;
+  }
+
+  @media (prefers-contrast: more) {
+    :root {
+      --border-subtle: #4A5463;
+      --border-strong: #6B778B;
+      --text-secondary: #C6CDD7;
+      --text-muted: #A9B2C0;
+    }
+  }
+}

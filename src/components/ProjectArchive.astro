@@ -1,0 +1,206 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import SchematicSvg from './SchematicSvg.astro';
+
+export interface RenderedProject {
+  entry: CollectionEntry<'projects'>;
+  Content: any;
+}
+
+interface Props {
+  projects: RenderedProject[];
+}
+
+const { projects } = Astro.props;
+const categories = ['All', 'Systems', 'Security', 'Mobile', 'Embedded'] as const;
+---
+
+<section id="archive" class="archive-section" aria-labelledby="archive-heading">
+  <div class="container">
+    <header class="section-header">
+      <h2 id="archive-heading" class="section-title">Project Archive</h2>
+    </header>
+
+    <div class="archive-controls">
+      <div class="archive-tablist-scroll">
+        <div
+          class="archive-tablist"
+          role="tablist"
+          aria-label="Filter projects by category"
+          data-archive-tablist
+          data-dir="ltr"
+        >
+          <span class="archive-tab-pill" aria-hidden="true"></span>
+          {categories.map((category, idx) => (
+            <button
+              type="button"
+              class="archive-tab"
+              role="tab"
+              id={`tab-${category.toLowerCase()}`}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              tabindex={idx === 0 ? 0 : -1}
+              data-filter-tab={category}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <span class="archive-count" data-archive-count aria-live="polite">
+        {projects.length} projects
+      </span>
+    </div>
+
+    <div
+      class="archive-workspace"
+      role="tabpanel"
+      id="archive-tabpanel"
+      aria-labelledby="tab-all"
+      data-archive-tabpanel
+    >
+      <ul class="archive-list" role="list" data-archive-list>
+        {projects.map(({ entry }) => {
+          return (
+            <li
+              class="archive-item"
+              data-archive-item
+              data-project-id={entry.id}
+              data-categories={entry.data.categories.join(',')}
+            >
+              <button
+                type="button"
+                class="archive-row"
+                data-project-trigger={entry.id}
+                data-title={entry.data.title}
+                data-domain={entry.data.domainLabel}
+                data-status={entry.data.status}
+                data-year={entry.data.year}
+                data-summary={entry.data.summary}
+                data-github={entry.data.github ?? ''}
+                data-stack={JSON.stringify(entry.data.stack)}
+                data-specs={JSON.stringify(entry.data.specs)}
+              >
+                <span class="archive-row-main">
+                  <span class="archive-row-title">{entry.data.title}</span>
+                  {entry.data.highlight && (
+                    <span class="archive-row-highlight">{entry.data.highlight}</span>
+                  )}
+                </span>
+
+                <span class="archive-row-domain">{entry.data.domainLabel}</span>
+
+                <span class="archive-row-tags">
+                  {entry.data.stack.slice(0, 3).map((tag) => (
+                    <span class="spec-tag">{tag}</span>
+                  ))}
+                </span>
+
+                <span class="archive-row-arrow" aria-hidden="true">→</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p class="archive-empty" data-archive-empty hidden>
+        No archive entries match this filter.
+      </p>
+
+      <!-- Desktop Hover Preview Card -->
+      <aside
+        class="archive-preview-card"
+        data-preview-card
+        data-visible="false"
+        aria-hidden="true"
+      >
+        <div class="preview-schematic-frame">
+          <div class="preview-schematic-slot" data-preview-schematic></div>
+        </div>
+        <div class="preview-header">
+          <span class="preview-status" data-preview-status></span>
+          <span class="preview-year" data-preview-year></span>
+        </div>
+        <p class="preview-summary" data-preview-summary></p>
+        <dl class="preview-specs" data-preview-specs></dl>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Pre-rendered static schematics and Markdown content templates for zero-fetch drawer & preview -->
+  <div hidden aria-hidden="true">
+    {projects.map(({ entry, Content }) => (
+      <>
+        <template id={`project-schematic-${entry.id}`}>
+          <SchematicSvg kind={entry.data.schematic} framed={true} />
+        </template>
+        <template id={`project-doc-${entry.id}`}>
+          <Content />
+        </template>
+      </>
+    ))}
+  </div>
+
+  <!-- Native Modal Slide-Over Detail Drawer -->
+  <dialog
+    class="project-drawer"
+    data-project-drawer
+    closedby="any"
+    aria-labelledby="drawer-project-title"
+  >
+    <div class="drawer-header">
+      <div>
+        <span class="drawer-kicker" data-drawer-kicker></span>
+        <h1 id="drawer-project-title" class="drawer-title" data-drawer-title></h1>
+      </div>
+
+      <button
+        type="button"
+        class="icon-btn"
+        data-drawer-close
+        aria-label="Close project dossier"
+        autofocus
+      >
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <path d="M2 2 L12 12 M12 2 L2 12" stroke="currentColor" stroke-width="1.6" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" tabindex="0">
+      <div class="drawer-schematic" data-drawer-schematic-wrap>
+        <div class="drawer-schematic-fallback" data-drawer-schematic></div>
+        <canvas class="drawer-iris-canvas" data-drawer-iris-canvas aria-hidden="true"></canvas>
+        <button
+          type="button"
+          class="drawer-iris-toggle"
+          data-drawer-iris-toggle
+          aria-pressed="false"
+          hidden
+        >
+          Inspect Layer
+        </button>
+        <span class="drawer-iris-hint" data-drawer-iris-hint aria-hidden="true">
+          Hover or drag to inspect
+        </span>
+      </div>
+      <dl class="drawer-specs" data-drawer-specs></dl>
+      <div class="tag-row" data-drawer-stack></div>
+      <article class="drawer-prose" data-drawer-prose></article>
+    </div>
+
+    <footer class="drawer-footer">
+      <span class="mono-label" data-drawer-meta></span>
+      <a
+        class="btn-primary"
+        data-drawer-github
+        href="https://github.com/Lykablyat"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span>View on GitHub</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </footer>
+  </dialog>
+</section>
