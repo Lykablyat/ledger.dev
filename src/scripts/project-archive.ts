@@ -101,12 +101,33 @@ export function initProjectArchive(): void {
     tablist.style.setProperty('--pill-bottom', `${bottom}px`);
   };
 
+  const listEl = document.querySelector<HTMLElement>('[data-archive-list]');
+  let lockedListHeight = 0;
+
+  const lockFullListHeight = () => {
+    if (!listEl) return;
+    let total = 0;
+    for (const item of items) {
+      const inner = item.querySelector<HTMLElement>('.archive-item-inner');
+      if (inner) total += inner.scrollHeight;
+    }
+    if (total > 0) {
+      lockedListHeight = Math.ceil(total);
+      listEl.style.minHeight = `${lockedListHeight}px`;
+    }
+  };
+
   const applyFilter = (category: string) => {
     let visibleCount = 0;
     for (const item of items) {
       const cats = (item.dataset.categories ?? '').split(',').map((s) => s.trim());
       const matches = category === 'All' || cats.includes(category);
-      item.hidden = !matches;
+      item.dataset.filteredOut = matches ? 'false' : 'true';
+      item.setAttribute('aria-hidden', matches ? 'false' : 'true');
+      const btn = item.querySelector<HTMLButtonElement>('[data-project-trigger]');
+      if (btn) {
+        btn.tabIndex = matches ? 0 : -1;
+      }
       if (matches) visibleCount += 1;
     }
 
@@ -120,6 +141,9 @@ export function initProjectArchive(): void {
       previewCard.dataset.visible = 'false';
     }
   };
+
+  lockFullListHeight();
+  window.addEventListener('resize', lockFullListHeight, { passive: true });
 
   const selectTab = (nextIndex: number, moveFocus = false) => {
     const clampedIndex = (nextIndex + tabs.length) % tabs.length;
@@ -236,7 +260,6 @@ export function initProjectArchive(): void {
     previewCard.dataset.visible = 'true';
   };
 
-  const listEl = document.querySelector<HTMLElement>('[data-archive-list]');
   if (listEl) {
     listEl.addEventListener('mouseleave', hidePreview);
   }

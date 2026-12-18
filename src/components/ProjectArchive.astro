@@ -68,26 +68,29 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
               data-archive-item
               data-project-id={entry.id}
               data-categories={entry.data.categories.join(',')}
+              data-filtered-out="false"
             >
-              <button
-                type="button"
-                class="archive-row"
-                data-project-trigger={entry.id}
-                data-title={entry.data.title}
-                data-domain={entry.data.domainLabel}
-                data-status={entry.data.status}
-                data-year={entry.data.year}
-                data-summary={entry.data.summary}
-                data-github={entry.data.github ?? ''}
-                data-github-label={entry.data.githubLabel ?? ''}
-                data-schematic={entry.data.schematic}
-                data-screenshot={entry.data.screenshot ? `${base}${entry.data.screenshot.replace(/^\//, '')}` : ''}
-                data-stack={JSON.stringify(entry.data.stack)}
-                data-specs={JSON.stringify(entry.data.specs)}
-              >
-                <span class="archive-row-title">{entry.data.title}</span>
-                <span class="archive-row-tagline">{entry.data.tagline}</span>
-              </button>
+              <div class="archive-item-inner">
+                <button
+                  type="button"
+                  class="archive-row"
+                  data-project-trigger={entry.id}
+                  data-title={entry.data.title}
+                  data-domain={entry.data.domainLabel}
+                  data-status={entry.data.status}
+                  data-year={entry.data.year}
+                  data-summary={entry.data.summary}
+                  data-github={entry.data.github ?? ''}
+                  data-github-label={entry.data.githubLabel ?? ''}
+                  data-schematic={entry.data.schematic}
+                  data-screenshot={entry.data.screenshot ? `${base}${entry.data.screenshot.replace(/^\//, '')}` : ''}
+                  data-stack={JSON.stringify(entry.data.stack)}
+                  data-specs={JSON.stringify(entry.data.specs)}
+                >
+                  <span class="archive-row-title">{entry.data.title}</span>
+                  <span class="archive-row-tagline">{entry.data.tagline}</span>
+                </button>
+              </div>
             </li>
           );
         })}
@@ -170,9 +173,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
         >
           X-Ray Internals
         </button>
-        <span class="drawer-iris-hint" data-drawer-iris-hint aria-hidden="true">
-          Sweep loupe for X-Ray internals
-        </span>
       </div>
       <dl class="drawer-specs" data-drawer-specs></dl>
       <div class="tag-row" data-drawer-stack></div>

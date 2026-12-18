@@ -129,9 +129,9 @@ export function initLabWipe(): void {
       notifyListeners(true);
     }
 
-    const returnBtn = layer.querySelector<HTMLElement>('[data-lab-close]');
-    if (returnBtn) {
-      returnBtn.focus({ preventScroll: true });
+    const focusTarget = layer.querySelector<HTMLElement>('[data-lab-dock-canvas]') ?? closeHandle;
+    if (focusTarget) {
+      focusTarget.focus({ preventScroll: true });
     }
   };
 

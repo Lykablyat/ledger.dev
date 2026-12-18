@@ -6,8 +6,6 @@ import { createWaveDock } from './wave-dock';
 export function initLabController(): void {
   const layer = document.querySelector<HTMLElement>('[data-lab-layer]');
   const stage = document.querySelector<HTMLElement>('[data-lab-stage]');
-  const titleEl = document.querySelector<HTMLElement>('[data-lab-title]');
-  const subtitleEl = document.querySelector<HTMLElement>('[data-lab-subtitle]');
   const dockCanvas = document.querySelector<HTMLCanvasElement>('[data-lab-dock-canvas]');
   const captionPrefixEl = document.querySelector<HTMLElement>('[data-lab-caption-prefix]');
   const captionNameEl = document.querySelector<HTMLElement>('[data-lab-caption-name]');
@@ -32,10 +30,6 @@ export function initLabController(): void {
   };
 
   const syncHeaderAndCaption = () => {
-    const activeEntry = LAB_SPECIMENS[activeIndex];
-    if (titleEl) titleEl.textContent = activeEntry.label;
-    if (subtitleEl) subtitleEl.textContent = activeEntry.subtitle;
-
     const previewIdx = hoveredIndex !== null ? hoveredIndex : activeIndex;
     const previewEntry = LAB_SPECIMENS[previewIdx];
     const isSwitch = hoveredIndex !== null && hoveredIndex !== activeIndex;
