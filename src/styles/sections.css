@@ -651,7 +651,7 @@
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--accent);
 }
 
 /* Interactive Hover List */
@@ -743,12 +743,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: right;
-  color: #8B949E;
-  transition: color var(--dur-micro) var(--ease-enter);
-}
-
-.archive-row:hover .archive-row-tagline,
-.archive-row:focus-visible .archive-row-tagline {
   color: var(--accent);
 }
 
