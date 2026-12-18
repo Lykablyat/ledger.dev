@@ -30,6 +30,7 @@ const projects = defineCollection({
       'scribes-ledger',
       'operation-marvin',
     ]),
+    screenshot: z.string().optional(),
     github: z.url().optional(),
     githubLabel: z.string().optional(),
   }),

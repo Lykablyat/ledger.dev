@@ -1,4 +1,4 @@
-import { isLabOpen, onLabStateChange } from './lab-wipe';
+import type { LabSpecimenHandle } from '../types';
 
 type Waveform = 'sine' | 'triangle' | 'sawtooth';
 
@@ -21,35 +21,96 @@ function evalOscillator(phase: number, waveform: Waveform): number {
   return Math.sin(p * TAU);
 }
 
-export function initTektronixBench(): void {
-  const root = document.querySelector<HTMLElement>('[data-tektronix-bench]');
-  if (!root) return;
+const MARKUP = `
+<div class="bench-frame" data-tektronix-bench>
+  <div class="bench-displays">
+    <div class="bench-cell bench-cell--scope">
+      <div class="bench-cell-bar">
+        <span class="bench-cell-label">Oscilloscope</span>
+        <span class="bench-readout" data-bench-readout>220 Hz · 2.00× · 35%</span>
+      </div>
+      <div class="bench-canvas-wrap bench-canvas-wrap--scope">
+        <canvas class="bench-canvas" data-bench-scope></canvas>
+      </div>
+    </div>
 
-  const scopeCanvas = root.querySelector<HTMLCanvasElement>('[data-bench-scope]');
-  const xyCanvas = root.querySelector<HTMLCanvasElement>('[data-bench-xy]');
-  const dftCanvas = root.querySelector<HTMLCanvasElement>('[data-bench-dft]');
+    <div class="bench-cell bench-cell--xy">
+      <div class="bench-cell-bar">
+        <span class="bench-cell-label">XY Phase</span>
+        <span class="bench-cell-hint">Drag to sweep</span>
+      </div>
+      <div class="bench-canvas-wrap bench-canvas-wrap--xy">
+        <canvas class="bench-canvas bench-canvas--interactive" data-bench-xy></canvas>
+      </div>
+    </div>
 
-  const engageBtn = root.querySelector<HTMLButtonElement>('[data-bench-engage]');
-  const engageLabel = root.querySelector<HTMLElement>('[data-bench-engage-label]');
-  const readoutEl = root.querySelector<HTMLElement>('[data-bench-readout]');
-  const peakLabelEl = root.querySelector<HTMLElement>('[data-bench-peak-label]');
+    <div class="bench-cell bench-cell--dft">
+      <div class="bench-cell-bar">
+        <span class="bench-cell-label">28-Bin Hann DFT</span>
+        <span class="bench-cell-hint" data-bench-peak-label>Carrier 220 Hz</span>
+      </div>
+      <div class="bench-canvas-wrap bench-canvas-wrap--dft">
+        <canvas class="bench-canvas" data-bench-dft></canvas>
+      </div>
+    </div>
+  </div>
 
-  const waveButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-bench-wave]'));
-  const presetButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-bench-preset]'));
+  <div class="bench-controls">
+    <div class="bench-actions-row">
+      <button type="button" class="btn-primary bench-engage-btn" data-bench-engage aria-pressed="false">
+        <span class="bench-engage-pip" aria-hidden="true"></span>
+        <span data-bench-engage-label>Engage Signal</span>
+      </button>
 
-  const freqInput = root.querySelector<HTMLInputElement>('[data-bench-freq]');
-  const ratioInput = root.querySelector<HTMLInputElement>('[data-bench-ratio]');
-  const depthInput = root.querySelector<HTMLInputElement>('[data-bench-depth]');
+      <div class="bench-wave-group" role="group" aria-label="Carrier waveform">
+        <button type="button" class="bench-wave-btn" data-bench-wave="sine" aria-pressed="true">Sine</button>
+        <button type="button" class="bench-wave-btn" data-bench-wave="triangle" aria-pressed="false">Triangle</button>
+        <button type="button" class="bench-wave-btn" data-bench-wave="sawtooth" aria-pressed="false">Saw</button>
+      </div>
 
-  const freqValEl = root.querySelector<HTMLElement>('[data-bench-freq-val]');
-  const ratioValEl = root.querySelector<HTMLElement>('[data-bench-ratio-val]');
-  const depthValEl = root.querySelector<HTMLElement>('[data-bench-depth-val]');
+      <div class="bench-presets" role="group" aria-label="Signal presets">
+        <button type="button" class="bench-preset-btn" data-bench-preset data-freq="220" data-ratio="1.5" data-depth="30" data-wave="sine">Harmonic 3:2</button>
+        <button type="button" class="bench-preset-btn" data-bench-preset data-freq="146" data-ratio="0.5" data-depth="45" data-wave="triangle">Sub-Octave</button>
+        <button type="button" class="bench-preset-btn" data-bench-preset data-freq="330" data-ratio="3.0" data-depth="65" data-wave="sawtooth">Telemetry Pulse</button>
+      </div>
+    </div>
 
-  if (!scopeCanvas || !xyCanvas || !dftCanvas) return;
+    <div class="bench-sliders">
+      <label class="bench-slider-field">
+        <span class="bench-slider-head">
+          <span class="bench-slider-name">Carrier Freq</span>
+          <span class="bench-slider-val" data-bench-freq-val>220 Hz</span>
+        </span>
+        <input class="bench-range" type="range" min="110" max="880" step="1" value="220" data-bench-freq />
+      </label>
 
+      <label class="bench-slider-field">
+        <span class="bench-slider-head">
+          <span class="bench-slider-name">FM Ratio</span>
+          <span class="bench-slider-val" data-bench-ratio-val>2.00×</span>
+        </span>
+        <input class="bench-range" type="range" min="0.5" max="4.0" step="0.05" value="2.0" data-bench-ratio />
+      </label>
+
+      <label class="bench-slider-field">
+        <span class="bench-slider-head">
+          <span class="bench-slider-name">Mod Depth</span>
+          <span class="bench-slider-val" data-bench-depth-val>35%</span>
+        </span>
+        <input class="bench-range" type="range" min="0" max="100" step="1" value="35" data-bench-depth />
+      </label>
+    </div>
+  </div>
+</div>
+`;
+
+export function createSignalBench(container: HTMLElement): LabSpecimenHandle {
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Synthesizer & visualizer state
+  let mounted = false;
+  let rafId = 0;
+  let lastNow = 0;
+
   let freq = 220;
   let fmRatio = 2.0;
   let modDepth = 0.35;
@@ -59,9 +120,6 @@ export function initTektronixBench(): void {
   // Integrated phase accumulators (never velocity * total_time)
   let carrierPhase = 0;
   let modPhase = 0;
-
-  let rafId = 0;
-  let lastNow = 0;
 
   // Precomputed Hann window + analysis buffers
   const hann = new Float32Array(SAMPLE_COUNT);
@@ -82,6 +140,23 @@ export function initTektronixBench(): void {
   let analyser: AnalyserNode | null = null;
   let noiseBuffer: AudioBuffer | null = null;
 
+  let scopeCanvas: HTMLCanvasElement | null = null;
+  let xyCanvas: HTMLCanvasElement | null = null;
+  let dftCanvas: HTMLCanvasElement | null = null;
+  let engageBtn: HTMLButtonElement | null = null;
+  let engageLabel: HTMLElement | null = null;
+  let readoutEl: HTMLElement | null = null;
+  let peakLabelEl: HTMLElement | null = null;
+  let waveButtons: HTMLButtonElement[] = [];
+  let freqInput: HTMLInputElement | null = null;
+  let ratioInput: HTMLInputElement | null = null;
+  let depthInput: HTMLInputElement | null = null;
+  let freqValEl: HTMLElement | null = null;
+  let ratioValEl: HTMLElement | null = null;
+  let depthValEl: HTMLElement | null = null;
+
+  let cleanupFns: Array<() => void> = [];
+
   const syncAudioParams = () => {
     if (!audioCtx || !carrierOsc || !modOsc || !modGain) return;
     const now = audioCtx.currentTime;
@@ -93,7 +168,9 @@ export function initTektronixBench(): void {
 
   const ensureAudioGraph = (): boolean => {
     if (audioCtx) return true;
-    const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtor) return false;
 
     const ctx = new AudioCtor();
@@ -116,7 +193,6 @@ export function initTektronixBench(): void {
     outGain.connect(nodeAnalyser);
     nodeAnalyser.connect(ctx.destination);
 
-    // Pre-bake 15ms white noise buffer for mechanical switch thocks
     const nLen = Math.max(1, Math.floor(ctx.sampleRate * 0.015));
     const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
     const nData = nBuf.getChannelData(0);
@@ -143,8 +219,6 @@ export function initTektronixBench(): void {
       return;
     }
     const now = audioCtx.currentTime;
-
-    // Band-passed transient click (12ms)
     const src = audioCtx.createBufferSource();
     src.buffer = noiseBuffer;
     const bp = audioCtx.createBiquadFilter();
@@ -165,7 +239,6 @@ export function initTektronixBench(): void {
       nGain.disconnect();
     };
 
-    // Fast pitch-dropping sine body (14ms)
     const bodyOsc = audioCtx.createOscillator();
     const bGain = audioCtx.createGain();
     bodyOsc.type = 'sine';
@@ -195,9 +268,7 @@ export function initTektronixBench(): void {
         if (triggerThock) playSwitchThock();
       });
     } else {
-      if (triggerThock && audioEngaged) {
-        playSwitchThock();
-      }
+      if (triggerThock && audioEngaged) playSwitchThock();
       audioEngaged = false;
       if (audioCtx && masterGain) {
         const now = audioCtx.currentTime;
@@ -209,13 +280,8 @@ export function initTektronixBench(): void {
         }, 70);
       }
     }
-
-    if (engageBtn) {
-      engageBtn.setAttribute('aria-pressed', audioEngaged ? 'true' : 'false');
-    }
-    if (engageLabel) {
-      engageLabel.textContent = audioEngaged ? 'Mute Signal' : 'Engage Signal';
-    }
+    if (engageBtn) engageBtn.setAttribute('aria-pressed', audioEngaged ? 'true' : 'false');
+    if (engageLabel) engageLabel.textContent = audioEngaged ? 'Mute Signal' : 'Engage Signal';
   };
 
   const syncControlReadouts = () => {
@@ -230,16 +296,14 @@ export function initTektronixBench(): void {
     if (readoutEl) {
       readoutEl.textContent = `${Math.round(freq)} Hz · ${fmRatio.toFixed(2)}× · ${Math.round(modDepth * 100)}%`;
     }
-
     for (const btn of waveButtons) {
       btn.setAttribute('aria-pressed', btn.dataset.benchWave === waveform ? 'true' : 'false');
     }
   };
 
-  const resizeCanvas = (canvas: HTMLCanvasElement) => {
-    const parent = canvas.parentElement;
-    if (!parent) return;
-    const rect = parent.getBoundingClientRect();
+  const resizeCanvas = (canvas: HTMLCanvasElement | null) => {
+    if (!canvas || !canvas.parentElement) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.round(rect.width * dpr);
@@ -266,7 +330,6 @@ export function initTektronixBench(): void {
         timeBuffer[i] = analyserBuffer[i] ?? 0;
       }
     } else {
-      // Mathematical FM buffer mirrored accurately for silent visual preview
       const cycles = (freq / 110) * 2.2;
       const modIndex = modDepth * 2.6;
       for (let i = 0; i < SAMPLE_COUNT; i += 1) {
@@ -277,19 +340,14 @@ export function initTektronixBench(): void {
       }
     }
 
-    // Hann-windowed 28-bin DFT across active spectral band
     const sampleRate = audioCtx?.sampleRate ?? 48000;
     const effectiveN = useLiveAudio ? analyserBuffer.length : SAMPLE_COUNT;
     let peakMag = 0;
     let peakBin = 0;
 
     for (let b = 0; b < DFT_BINS; b += 1) {
-      // Map 28 bins smoothly across harmonic range
       const binFreq = 80 + (b / (DFT_BINS - 1)) * 1680;
-      const k = useLiveAudio
-        ? (binFreq * SAMPLE_COUNT) / sampleRate
-        : 1.0 + b * 0.85;
-
+      const k = useLiveAudio ? (binFreq * SAMPLE_COUNT) / sampleRate : 1.0 + b * 0.85;
       let re = 0;
       let im = 0;
       for (let n = 0; n < SAMPLE_COUNT; n += 1) {
@@ -298,22 +356,17 @@ export function initTektronixBench(): void {
         re += sample * Math.cos(angle);
         im -= sample * Math.sin(angle);
       }
-      const rawMag = Math.sqrt(re * re + im * im) / (SAMPLE_COUNT * 0.28);
-      const clampedMag = clamp(rawMag, 0, 1);
-
-      // Fast attack, phosphor decay
+      const clampedMag = clamp(Math.sqrt(re * re + im * im) / (SAMPLE_COUNT * 0.28), 0, 1);
       if (clampedMag > dftMags[b]) {
         dftMags[b] += (clampedMag - dftMags[b]) * 0.65;
       } else {
         dftMags[b] += (clampedMag - dftMags[b]) * 0.2;
       }
-
       if (dftMags[b] > dftPeaks[b]) {
         dftPeaks[b] = dftMags[b];
       } else {
         dftPeaks[b] = Math.max(dftMags[b], dftPeaks[b] - 0.008);
       }
-
       if (dftMags[b] > peakMag) {
         peakMag = dftMags[b];
         peakBin = b;
@@ -331,8 +384,9 @@ export function initTektronixBench(): void {
   };
 
   const drawScope = () => {
+    if (!scopeCanvas || scopeCanvas.width === 0 || scopeCanvas.height === 0) return;
     const ctx = scopeCanvas.getContext('2d');
-    if (!ctx || scopeCanvas.width === 0 || scopeCanvas.height === 0) return;
+    if (!ctx) return;
     const w = scopeCanvas.width;
     const h = scopeCanvas.height;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -340,7 +394,6 @@ export function initTektronixBench(): void {
     ctx.fillStyle = '#0B0E12';
     ctx.fillRect(0, 0, w, h);
 
-    // Tektronix graticule (8x4 divisions + center crosshairs)
     ctx.strokeStyle = '#151D26';
     ctx.lineWidth = Math.max(1, dpr * 0.75);
     ctx.beginPath();
@@ -364,7 +417,6 @@ export function initTektronixBench(): void {
     ctx.lineTo(Math.round(w / 2) + 0.5, h);
     ctx.stroke();
 
-    // Phosphor amber trace
     ctx.save();
     ctx.strokeStyle = '#E86A17';
     ctx.lineWidth = 1.8 * dpr;
@@ -382,8 +434,9 @@ export function initTektronixBench(): void {
   };
 
   const drawXyLissajous = () => {
+    if (!xyCanvas || xyCanvas.width === 0 || xyCanvas.height === 0) return;
     const ctx = xyCanvas.getContext('2d');
-    if (!ctx || xyCanvas.width === 0 || xyCanvas.height === 0) return;
+    if (!ctx) return;
     const w = xyCanvas.width;
     const h = xyCanvas.height;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -404,7 +457,6 @@ export function initTektronixBench(): void {
     }
     ctx.stroke();
 
-    // Lissajous XY parametric curve
     const steps = 220;
     const radX = w * 0.37;
     const radY = h * 0.37;
@@ -416,7 +468,6 @@ export function initTektronixBench(): void {
     ctx.shadowColor = 'rgba(232, 106, 23, 0.5)';
     ctx.shadowBlur = 7 * dpr;
     ctx.beginPath();
-
     for (let i = 0; i <= steps; i += 1) {
       const t = (i / steps) * 2.0;
       const m = Math.sin((modPhase + t * fmRatio) * TAU) * modIndex;
@@ -430,7 +481,6 @@ export function initTektronixBench(): void {
     ctx.stroke();
     ctx.restore();
 
-    // Crosshair target indicator mapped to current freq / modDepth
     const dotX = ((freq - 110) / (880 - 110)) * w;
     const dotY = (1 - modDepth) * h;
     ctx.fillStyle = 'rgba(238, 241, 244, 0.72)';
@@ -440,8 +490,9 @@ export function initTektronixBench(): void {
   };
 
   const drawDft = () => {
+    if (!dftCanvas || dftCanvas.width === 0 || dftCanvas.height === 0) return;
     const ctx = dftCanvas.getContext('2d');
-    if (!ctx || dftCanvas.width === 0 || dftCanvas.height === 0) return;
+    if (!ctx) return;
     const w = dftCanvas.width;
     const h = dftCanvas.height;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -449,7 +500,6 @@ export function initTektronixBench(): void {
     ctx.fillStyle = '#0B0E12';
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle horizontal dB gridlines
     ctx.strokeStyle = '#151D26';
     ctx.lineWidth = Math.max(1, dpr * 0.75);
     ctx.beginPath();
@@ -474,11 +524,8 @@ export function initTektronixBench(): void {
       const x = padX + b * slotW + offset;
       const barH = Math.max(2 * dpr, mag * innerH);
       const y = padY + innerH - barH;
-
       ctx.fillStyle = mag > 0.15 ? '#E86A17' : '#5F4332';
       ctx.fillRect(x, y, barW, barH);
-
-      // Crisp peak-hold tick
       const peakY = padY + innerH - peak * innerH;
       ctx.fillStyle = '#EEF1F4';
       ctx.fillRect(x, Math.max(padY, peakY - 1.5 * dpr), barW, 1.5 * dpr);
@@ -502,7 +549,7 @@ export function initTektronixBench(): void {
 
   const tick = (now: number) => {
     rafId = 0;
-    if (!isLabOpen() || document.hidden) {
+    if (!mounted || document.hidden) {
       lastNow = 0;
       return;
     }
@@ -510,175 +557,178 @@ export function initTektronixBench(): void {
       renderFrame();
       return;
     }
-
     const dt = lastNow ? clamp((now - lastNow) / 1000, 0.001, 0.033) : 0.016;
     lastNow = now;
-
-    // Integrated phase for continuous oscilloscope/Lissajous sweep
     const visualRate = (freq / 220) * (audioEngaged ? 1.8 : 1.15);
     carrierPhase = (carrierPhase + dt * visualRate) % 1.0;
     modPhase = (modPhase + dt * visualRate * fmRatio) % 1.0;
-
     renderFrame();
     rafId = requestAnimationFrame(tick);
   };
 
   const startLoop = () => {
-    if (!isLabOpen() || document.hidden) return;
+    if (!mounted || document.hidden) return;
     resizeAll();
     if (reducedMotionQuery.matches) {
       stopLoop();
       renderFrame();
       return;
     }
-    if (!rafId) {
-      rafId = requestAnimationFrame(tick);
-    }
+    if (!rafId) rafId = requestAnimationFrame(tick);
   };
 
   const updateAndRefresh = () => {
     syncControlReadouts();
     syncAudioParams();
-    if (reducedMotionQuery.matches && isLabOpen()) {
-      renderFrame();
-    }
+    if (reducedMotionQuery.matches && mounted) renderFrame();
   };
 
-  // Controls event wiring
-  if (engageBtn) {
-    engageBtn.addEventListener('click', () => {
-      setAudioEngaged(!audioEngaged, true);
-    });
-  }
+  return {
+    mount() {
+      if (mounted) return;
+      mounted = true;
+      container.innerHTML = MARKUP;
+      cleanupFns = [];
 
-  for (const btn of waveButtons) {
-    btn.addEventListener('click', () => {
-      const nextWave = btn.dataset.benchWave as Waveform | undefined;
-      if (!nextWave) return;
-      waveform = nextWave;
-      playSwitchThock();
-      updateAndRefresh();
-    });
-  }
+      scopeCanvas = container.querySelector<HTMLCanvasElement>('[data-bench-scope]');
+      xyCanvas = container.querySelector<HTMLCanvasElement>('[data-bench-xy]');
+      dftCanvas = container.querySelector<HTMLCanvasElement>('[data-bench-dft]');
+      engageBtn = container.querySelector<HTMLButtonElement>('[data-bench-engage]');
+      engageLabel = container.querySelector<HTMLElement>('[data-bench-engage-label]');
+      readoutEl = container.querySelector<HTMLElement>('[data-bench-readout]');
+      peakLabelEl = container.querySelector<HTMLElement>('[data-bench-peak-label]');
+      waveButtons = Array.from(container.querySelectorAll<HTMLButtonElement>('[data-bench-wave]'));
+      const presetButtons = Array.from(
+        container.querySelectorAll<HTMLButtonElement>('[data-bench-preset]')
+      );
+      freqInput = container.querySelector<HTMLInputElement>('[data-bench-freq]');
+      ratioInput = container.querySelector<HTMLInputElement>('[data-bench-ratio]');
+      depthInput = container.querySelector<HTMLInputElement>('[data-bench-depth]');
+      freqValEl = container.querySelector<HTMLElement>('[data-bench-freq-val]');
+      ratioValEl = container.querySelector<HTMLElement>('[data-bench-ratio-val]');
+      depthValEl = container.querySelector<HTMLElement>('[data-bench-depth-val]');
 
-  for (const btn of presetButtons) {
-    btn.addEventListener('click', () => {
-      const pFreq = Number(btn.dataset.freq);
-      const pRatio = Number(btn.dataset.ratio);
-      const pDepth = Number(btn.dataset.depth);
-      const pWave = btn.dataset.wave as Waveform | undefined;
-      if (!Number.isNaN(pFreq)) freq = clamp(pFreq, 110, 880);
-      if (!Number.isNaN(pRatio)) fmRatio = clamp(pRatio, 0.5, 4.0);
-      if (!Number.isNaN(pDepth)) modDepth = clamp(pDepth / 100, 0, 1);
-      if (pWave) waveform = pWave;
-      playSwitchThock();
-      updateAndRefresh();
-    });
-  }
+      if (engageBtn) {
+        const onEngage = () => setAudioEngaged(!audioEngaged, true);
+        engageBtn.addEventListener('click', onEngage);
+        cleanupFns.push(() => engageBtn?.removeEventListener('click', onEngage));
+      }
 
-  if (freqInput) {
-    freqInput.addEventListener('input', () => {
-      freq = clamp(Number(freqInput.value), 110, 880);
-      updateAndRefresh();
-    });
-  }
+      for (const btn of waveButtons) {
+        const onWave = () => {
+          const nextWave = btn.dataset.benchWave as Waveform | undefined;
+          if (!nextWave) return;
+          waveform = nextWave;
+          playSwitchThock();
+          updateAndRefresh();
+        };
+        btn.addEventListener('click', onWave);
+        cleanupFns.push(() => btn.removeEventListener('click', onWave));
+      }
 
-  if (ratioInput) {
-    ratioInput.addEventListener('input', () => {
-      fmRatio = clamp(Number(ratioInput.value), 0.5, 4.0);
-      updateAndRefresh();
-    });
-  }
+      for (const btn of presetButtons) {
+        const onPreset = () => {
+          const pFreq = Number(btn.dataset.freq);
+          const pRatio = Number(btn.dataset.ratio);
+          const pDepth = Number(btn.dataset.depth);
+          const pWave = btn.dataset.wave as Waveform | undefined;
+          if (!Number.isNaN(pFreq)) freq = clamp(pFreq, 110, 880);
+          if (!Number.isNaN(pRatio)) fmRatio = clamp(pRatio, 0.5, 4.0);
+          if (!Number.isNaN(pDepth)) modDepth = clamp(pDepth / 100, 0, 1);
+          if (pWave) waveform = pWave;
+          playSwitchThock();
+          updateAndRefresh();
+        };
+        btn.addEventListener('click', onPreset);
+        cleanupFns.push(() => btn.removeEventListener('click', onPreset));
+      }
 
-  if (depthInput) {
-    depthInput.addEventListener('input', () => {
-      modDepth = clamp(Number(depthInput.value) / 100, 0, 1);
-      updateAndRefresh();
-    });
-  }
+      if (freqInput) {
+        const onFreq = () => {
+          freq = clamp(Number(freqInput!.value), 110, 880);
+          updateAndRefresh();
+        };
+        freqInput.addEventListener('input', onFreq);
+        cleanupFns.push(() => freqInput?.removeEventListener('input', onFreq));
+      }
+      if (ratioInput) {
+        const onRatio = () => {
+          fmRatio = clamp(Number(ratioInput!.value), 0.5, 4.0);
+          updateAndRefresh();
+        };
+        ratioInput.addEventListener('input', onRatio);
+        cleanupFns.push(() => ratioInput?.removeEventListener('input', onRatio));
+      }
+      if (depthInput) {
+        const onDepth = () => {
+          modDepth = clamp(Number(depthInput!.value) / 100, 0, 1);
+          updateAndRefresh();
+        };
+        depthInput.addEventListener('input', onDepth);
+        cleanupFns.push(() => depthInput?.removeEventListener('input', onDepth));
+      }
 
-  // Interactive XY Lissajous pad drag (mouse + touch) -> sweeps Carrier Freq & Mod Depth
-  let xyDragging = false;
-  let xyPointerId = -1;
+      if (xyCanvas) {
+        const xy = xyCanvas;
+        let xyDragging = false;
+        let xyPointerId = -1;
+        const sweepFromXy = (clientX: number, clientY: number) => {
+          const rect = xy.getBoundingClientRect();
+          if (rect.width <= 0 || rect.height <= 0) return;
+          const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
+          const ny = clamp(1 - (clientY - rect.top) / rect.height, 0, 1);
+          freq = 110 + nx * (880 - 110);
+          modDepth = ny;
+          updateAndRefresh();
+        };
+        const onDown = (e: PointerEvent) => {
+          xyDragging = true;
+          xyPointerId = e.pointerId;
+          xy.setPointerCapture(xyPointerId);
+          sweepFromXy(e.clientX, e.clientY);
+        };
+        const onMove = (e: PointerEvent) => {
+          if (!xyDragging || e.pointerId !== xyPointerId) return;
+          sweepFromXy(e.clientX, e.clientY);
+        };
+        const onUp = (e: PointerEvent) => {
+          if (!xyDragging || e.pointerId !== xyPointerId) return;
+          xyDragging = false;
+          if (xy.hasPointerCapture(xyPointerId)) xy.releasePointerCapture(xyPointerId);
+        };
+        xy.addEventListener('pointerdown', onDown);
+        xy.addEventListener('pointermove', onMove);
+        xy.addEventListener('pointerup', onUp);
+        xy.addEventListener('pointercancel', onUp);
+        cleanupFns.push(() => {
+          xy.removeEventListener('pointerdown', onDown);
+          xy.removeEventListener('pointermove', onMove);
+          xy.removeEventListener('pointerup', onUp);
+          xy.removeEventListener('pointercancel', onUp);
+        });
+      }
 
-  const sweepFromXy = (clientX: number, clientY: number) => {
-    const rect = xyCanvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
-    const ny = clamp(1 - (clientY - rect.top) / rect.height, 0, 1);
-    freq = 110 + nx * (880 - 110);
-    modDepth = ny;
-    updateAndRefresh();
+      const onReduced = () => {
+        if (mounted) startLoop();
+      };
+      reducedMotionQuery.addEventListener('change', onReduced);
+      cleanupFns.push(() => reducedMotionQuery.removeEventListener('change', onReduced));
+
+      syncControlReadouts();
+      startLoop();
+    },
+    resize() {
+      if (!mounted) return;
+      resizeAll();
+      if (reducedMotionQuery.matches) renderFrame();
+    },
+    unmount() {
+      mounted = false;
+      stopLoop();
+      if (audioEngaged) setAudioEngaged(false, false);
+      for (const fn of cleanupFns) fn();
+      cleanupFns = [];
+      container.replaceChildren();
+    },
   };
-
-  xyCanvas.addEventListener('pointerdown', (e) => {
-    xyDragging = true;
-    xyPointerId = e.pointerId;
-    xyCanvas.setPointerCapture(xyPointerId);
-    sweepFromXy(e.clientX, e.clientY);
-  });
-
-  xyCanvas.addEventListener('pointermove', (e) => {
-    if (!xyDragging || e.pointerId !== xyPointerId) return;
-    sweepFromXy(e.clientX, e.clientY);
-  });
-
-  const endXyDrag = (e: PointerEvent) => {
-    if (!xyDragging || e.pointerId !== xyPointerId) return;
-    xyDragging = false;
-    if (xyCanvas.hasPointerCapture(xyPointerId)) {
-      xyCanvas.releasePointerCapture(xyPointerId);
-    }
-  };
-
-  xyCanvas.addEventListener('pointerup', endXyDrag);
-  xyCanvas.addEventListener('pointercancel', endXyDrag);
-
-  // ResizeObserver for crisp DPR rendering
-  const resizeObserver = new ResizeObserver(() => {
-    if (!isLabOpen()) return;
-    resizeAll();
-    if (reducedMotionQuery.matches) {
-      renderFrame();
-    }
-  });
-  resizeObserver.observe(root);
-
-  // Lab open/close lifecycle -> 0% background CPU/GPU/audio drain when closed
-  onLabStateChange((open) => {
-    if (open) {
-      startLoop();
-    } else {
-      stopLoop();
-      if (audioEngaged) {
-        setAudioEngaged(false, false);
-      }
-    }
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      stopLoop();
-      if (audioEngaged && audioCtx && audioCtx.state === 'running') {
-        void audioCtx.suspend();
-      }
-    } else if (isLabOpen()) {
-      if (audioEngaged && audioCtx && audioCtx.state === 'suspended') {
-        void audioCtx.resume();
-      }
-      startLoop();
-    }
-  });
-
-  reducedMotionQuery.addEventListener('change', () => {
-    if (!isLabOpen()) return;
-    if (reducedMotionQuery.matches) {
-      stopLoop();
-      renderFrame();
-    } else {
-      startLoop();
-    }
-  });
-
-  syncControlReadouts();
 }

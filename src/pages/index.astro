@@ -33,12 +33,12 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   import { initPillarsStack } from '../scripts/pillars-stack';
   import { initProjectArchive } from '../scripts/project-archive';
   import { initLabWipe } from '../scripts/lab-wipe';
-  import { initTektronixBench } from '../scripts/tektronix-bench';
+  import { initLabController } from '../scripts/lab/lab-controller';
 
   initHeroScroll();
   initHeroTiltCard();
   initPillarsStack();
   initProjectArchive();
   initLabWipe();
-  initTektronixBench();
+  initLabController();
 </script>

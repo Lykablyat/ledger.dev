@@ -3,40 +3,41 @@ export interface Pillar {
   title: string;
   description: string;
   stack: string[];
-  schematic: 'pillar-systems' | 'pillar-security' | 'pillar-geometry' | 'pillar-embedded';
+  schematic: 'pillar-apps' | 'pillar-security' | 'pillar-ai' | 'pillar-robotics';
+  minimal?: boolean;
 }
 
 export const PILLARS: Pillar[] = [
   {
-    id: 'pillar-systems',
-    title: 'Systems & Native UI',
+    id: 'pillar-apps',
+    title: 'App Development',
     description:
-      'Immediate-mode desktop tooling and concurrent state machines in Rust and raw C—sub-10MB native binaries with zero runtime overhead.',
-    stack: ['Rust', 'egui', 'tokio', 'rusqlite', 'ANSI C'],
-    schematic: 'pillar-systems',
+      "Native desktop and cross-platform mobile applications engineered for offline reliability: Aegis-Bio (NASA Space Apps 1st Place & Global Nominee, Rust), Spycom (zero-knowledge P2P, Rust + Android NDK), Finance Ledger (offline-first Flutter + GLSL shaders), Open Adisyon (Kotlin Multiplatform POS), and The Scribe's Ledger (native Rust desktop).",
+    stack: ['Rust', 'Flutter & GLSL', 'Kotlin Multiplatform', 'Android NDK', 'egui'],
+    schematic: 'pillar-apps',
   },
   {
     id: 'pillar-security',
-    title: 'Offensive Security & P2P',
+    title: 'Cybersecurity',
     description:
-      'Zero-knowledge local-first encryption, serverless Wi-Fi peer discovery, and white-hat protocol auditing with no central relays.',
-    stack: ['Zero-Knowledge', 'Local Wi-Fi P2P', 'AEAD', 'White-Hat'],
+      "White-Hat Cybersecurity Certificate from Ankara University paired with hands-on web application pentesting across OWASP and SQLi labs. Applied in production through practical security engineering—including Spycom's serverless, zero-knowledge local-only key architecture.",
+    stack: ['White-Hat Cert (Ankara Univ.)', 'Web App Pentesting', 'OWASP / SQLi Labs', 'Zero-Knowledge Keys'],
     schematic: 'pillar-security',
   },
   {
-    id: 'pillar-geometry',
-    title: '3D Geometry & Offline Inference',
+    id: 'pillar-ai',
+    title: 'AI Development',
     description:
-      'Air-gapped CAD/BIM structural inspection combining deterministic geometric checks with fast local Decision Tree inference.',
-    stack: ['CAD/BIM', 'Decision Trees', 'Rust Geometry', 'Offline ML'],
-    schematic: 'pillar-geometry',
+      'Summer IT internship at Karayolları Genel Müdürlüğü (KGM) in Ankara evaluating document-parsing engines (Docling & MinerU) for a corporate RAG pipeline. Alongside personal Machine Learning, Expert Systems (ArcView structural rules & Decision Trees, NASA Crew ML), and Local AI (Operation Marvin voice and VLM assistant).',
+    stack: ['RAG (Docling · MinerU)', 'Machine Learning', 'Expert Systems', 'Decision Trees', 'Local VLM / GGUF'],
+    schematic: 'pillar-ai',
   },
   {
-    id: 'pillar-embedded',
-    title: 'Embedded & Robotics Lab',
-    description:
-      'Bare-metal STM32 microcontroller bring-up, fixed-point filtering over noisy sensor telemetry, and physical hardware prototypes.',
-    stack: ['STM32', 'Embedded C', 'Rust', 'SPI', 'I2C', 'UART'],
-    schematic: 'pillar-embedded',
+    id: 'pillar-robotics',
+    title: 'Hardware & Robotics',
+    description: 'Robotics coming soon...',
+    stack: [],
+    schematic: 'pillar-robotics',
+    minimal: true,
   },
 ];

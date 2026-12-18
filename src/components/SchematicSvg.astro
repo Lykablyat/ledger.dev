@@ -1,9 +1,9 @@
 ---
 export type SchematicKind =
-  | 'pillar-systems'
+  | 'pillar-apps'
   | 'pillar-security'
-  | 'pillar-geometry'
-  | 'pillar-embedded'
+  | 'pillar-ai'
+  | 'pillar-robotics'
   | 'aegis-bio'
   | 'spycom'
   | 'arcview'
@@ -39,20 +39,23 @@ const { kind, label, framed = false } = Astro.props;
     </>
   )}
 
-  {kind === 'pillar-systems' && (
+  {kind === 'pillar-apps' && (
     <g>
-      <rect x="28" y="34" width="110" height="132" stroke="#5A6577" stroke-width="1.5" />
-      <line x1="28" y1="56" x2="138" y2="56" stroke="#323944" stroke-width="1" />
-      <rect x="42" y="70" width="82" height="18" stroke="#A2AAB6" stroke-width="1.2" />
-      <rect x="42" y="98" width="82" height="18" stroke="#5A6577" stroke-width="1.2" />
-      <rect x="42" y="126" width="82" height="24" stroke="#5A6577" stroke-width="1.2" />
-      <path d="M138 79 H184 M138 107 H184 M138 138 H184" stroke="#5A6577" stroke-width="1.2" />
-      <rect x="184" y="48" width="108" height="104" stroke="#A2AAB6" stroke-width="1.5" />
-      <line x1="184" y1="74" x2="292" y2="74" stroke="#323944" stroke-width="1" />
-      <rect x="198" y="88" width="80" height="12" fill="#1C2026" stroke="#5A6577" stroke-width="1" />
-      <rect x="198" y="108" width="54" height="12" fill="#1C2026" stroke="#5A6577" stroke-width="1" />
-      <rect x="198" y="128" width="68" height="12" fill="#1C2026" stroke="#E86A17" stroke-width="1.2" />
-      <circle cx="278" cy="61" r="3" fill="#E86A17" />
+      <rect x="26" y="34" width="152" height="106" stroke="#A2AAB6" stroke-width="1.5" />
+      <line x1="26" y1="54" x2="178" y2="54" stroke="#323944" stroke-width="1" />
+      <circle cx="38" cy="44" r="2.2" fill="#E86A17" />
+      <rect x="40" y="68" width="54" height="58" stroke="#5A6577" stroke-width="1.2" />
+      <rect x="104" y="68" width="60" height="24" fill="#1C2026" stroke="#5A6577" stroke-width="1.2" />
+      <rect x="104" y="102" width="60" height="24" fill="#1C2026" stroke="#E86A17" stroke-width="1.3" />
+      <path d="M178 88 H222 M178 114 H222" stroke="#5A6577" stroke-width="1.2" stroke-dasharray="4 3" />
+      <rect x="222" y="42" width="64" height="116" rx="4" stroke="#A2AAB6" stroke-width="1.5" />
+      <line x1="222" y1="60" x2="286" y2="60" stroke="#323944" stroke-width="1" />
+      <rect x="234" y="72" width="40" height="16" fill="#1C2026" stroke="#5A6577" stroke-width="1" />
+      <rect x="234" y="96" width="40" height="16" fill="#1C2026" stroke="#5A6577" stroke-width="1" />
+      <rect x="234" y="120" width="40" height="22" fill="#1C2026" stroke="#E86A17" stroke-width="1.2" />
+      <line x1="48" y1="158" x2="206" y2="158" stroke="#323944" stroke-width="1.2" />
+      <circle cx="102" cy="158" r="3" fill="#E86A17" />
+      <path d="M102 140 V155 M206 158 V114 H222" stroke="#5A6577" stroke-width="1.2" />
     </g>
   )}
 
@@ -70,33 +73,37 @@ const { kind, label, framed = false } = Astro.props;
     </g>
   )}
 
-  {kind === 'pillar-geometry' && (
+  {kind === 'pillar-ai' && (
     <g>
-      <polygon points="105,46 175,46 198,74 128,74" stroke="#5A6577" stroke-width="1.4" />
-      <polygon points="105,46 128,74 128,150 105,122" stroke="#5A6577" stroke-width="1.4" />
-      <rect x="128" y="74" width="70" height="76" stroke="#A2AAB6" stroke-width="1.5" />
-      <line x1="128" y1="112" x2="198" y2="112" stroke="#323944" stroke-width="1" stroke-dasharray="3 3" />
-      <circle cx="248" cy="58" r="7" stroke="#A2AAB6" stroke-width="1.4" />
-      <circle cx="226" cy="104" r="7" stroke="#5A6577" stroke-width="1.4" />
-      <circle cx="270" cy="104" r="7" stroke="#E86A17" stroke-width="1.5" />
-      <circle cx="252" cy="148" r="7" stroke="#5A6577" stroke-width="1.4" />
-      <circle cx="288" cy="148" r="7" stroke="#5A6577" stroke-width="1.4" />
-      <path d="M244 64 L229 97 M252 64 L267 97 M266 110 L254 141 M274 110 L285 141" stroke="#5A6577" stroke-width="1.2" />
-      <circle cx="198" cy="74" r="3.5" fill="#E86A17" />
+      <rect x="28" y="54" width="58" height="86" stroke="#A2AAB6" stroke-width="1.4" />
+      <line x1="38" y1="74" x2="76" y2="74" stroke="#5A6577" stroke-width="1.2" />
+      <line x1="38" y1="88" x2="70" y2="88" stroke="#5A6577" stroke-width="1.2" />
+      <line x1="38" y1="102" x2="76" y2="102" stroke="#E86A17" stroke-width="1.3" />
+      <line x1="38" y1="116" x2="66" y2="116" stroke="#5A6577" stroke-width="1.2" />
+      <path d="M86 76 H116 M86 100 H116 M86 124 H116" stroke="#5A6577" stroke-width="1.2" />
+      <rect x="116" y="64" width="46" height="22" fill="#1C2026" stroke="#5A6577" stroke-width="1.2" />
+      <rect x="116" y="92" width="46" height="22" fill="#1C2026" stroke="#E86A17" stroke-width="1.3" />
+      <rect x="116" y="120" width="46" height="22" fill="#1C2026" stroke="#5A6577" stroke-width="1.2" />
+      <path d="M162 75 L206 100 M162 103 H206 M162 131 L206 106" stroke="#A2AAB6" stroke-width="1.2" />
+      <circle cx="216" cy="103" r="10" stroke="#E86A17" stroke-width="1.5" />
+      <circle cx="216" cy="103" r="3" fill="#E86A17" />
+      <path d="M224 96 L264 62 M226 103 H272 M224 110 L264 144" stroke="#5A6577" stroke-width="1.2" stroke-dasharray="3 3" />
+      <circle cx="272" cy="58" r="8" stroke="#A2AAB6" stroke-width="1.3" />
+      <circle cx="280" cy="103" r="8" stroke="#A2AAB6" stroke-width="1.3" />
+      <circle cx="272" cy="148" r="8" stroke="#5A6577" stroke-width="1.3" />
     </g>
   )}
 
-  {kind === 'pillar-embedded' && (
+  {kind === 'pillar-robotics' && (
     <g>
-      <rect x="116" y="56" width="88" height="88" stroke="#A2AAB6" stroke-width="1.6" />
-      <rect x="132" y="72" width="56" height="56" stroke="#323944" stroke-width="1.2" />
-      <path d="M98 72 H116 M98 90 H116 M98 108 H116 M98 126 H116" stroke="#5A6577" stroke-width="2" />
-      <path d="M204 72 H222 M204 90 H222 M204 108 H222 M204 126 H222" stroke="#5A6577" stroke-width="2" />
-      <path d="M132 38 V56 M150 38 V56 M168 38 V56 M186 38 V56" stroke="#5A6577" stroke-width="2" />
-      <path d="M132 144 V162 M150 144 V162 M168 144 V162 M186 144 V162" stroke="#5A6577" stroke-width="2" />
-      <polyline points="24,104 42,104 48,80 56,120 64,90 72,104 98,104" stroke="#E86A17" stroke-width="1.5" />
-      <polyline points="222,104 244,104 244,86 268,86 268,120 296,120" stroke="#A2AAB6" stroke-width="1.4" />
-      <circle cx="126" cy="66" r="2.5" fill="#E86A17" />
+      <path d="M52 152 H124" stroke="#2D3542" stroke-width="1.2" stroke-dasharray="4 4" />
+      <path d="M78 152 L116 86 L196 66 L246 98" stroke="#4A5568" stroke-width="1.4" stroke-dasharray="5 4" />
+      <circle cx="78" cy="152" r="8" stroke="#2D3542" stroke-width="1.2" />
+      <circle cx="78" cy="152" r="2.6" fill="#E86A17" />
+      <circle cx="116" cy="86" r="7" stroke="#4A5568" stroke-width="1.2" stroke-dasharray="3 2" />
+      <circle cx="196" cy="66" r="6" stroke="#4A5568" stroke-width="1.2" stroke-dasharray="3 2" />
+      <path d="M242 91 L258 92 M242 105 L254 112" stroke="#2D3542" stroke-width="1.2" stroke-dasharray="3 2" />
+      <path d="M250 42 V54 M244 48 H256 M58 46 V58 M52 52 H64" stroke="#2D3542" stroke-width="1" />
     </g>
   )}
 

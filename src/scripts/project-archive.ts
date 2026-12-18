@@ -325,12 +325,15 @@ export function initProjectArchive(): void {
     const bodyEl = drawer.querySelector<HTMLElement>('.drawer-body');
     if (bodyEl) bodyEl.scrollTop = 0;
 
+    const schematicId = trigger.dataset.schematic ?? 'aegis-bio';
+    const screenshotUrl = trigger.dataset.screenshot ?? '';
     drawer.showModal();
     requestAnimationFrame(() => {
-      const svgEl = drawerSchematic?.querySelector('svg');
-      if (svgEl) {
-        drawerIris.activate(svgEl);
-      }
+      drawerIris.activate({
+        schematicId: schematicId as Parameters<typeof drawerIris.activate>[0]['schematicId'],
+        title,
+        screenshotUrl: screenshotUrl || undefined,
+      });
     });
   };
 

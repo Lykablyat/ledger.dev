@@ -1,3 +1,9 @@
+import {
+  renderSurfaceLayer,
+  renderXrayLayer,
+  type ProjectSchematicId,
+} from './project-xray';
+
 const VERT_SRC = `#version 300 es
 precision highp float;
 
@@ -21,8 +27,8 @@ precision highp float;
 
 in vec2 v_uv;
 
-uniform sampler2D u_texBlueprint;
-uniform sampler2D u_texInspect;
+uniform sampler2D u_texSurface;
+uniform sampler2D u_texXray;
 uniform vec2 u_res;
 uniform vec2 u_center;
 uniform float u_radius;
@@ -41,34 +47,47 @@ void main() {
   // Razor-sharp optical aperture blend
   float mask = smoothstep(0.008, -0.008, d);
 
-  // Subtle edge refraction offset strictly inside the optical aperture
+  // Subtle rim-only optical refraction so X-Ray labels stay razor-sharp
   vec2 refractDir = (dist > 0.0001) ? (delta / dist) : vec2(0.0);
-  float rimFactor = smoothstep(0.055, 0.0, abs(d)) * mask;
-  vec2 inspectUv = clamp(uv - refractDir * rimFactor * 0.010, vec2(0.0), vec2(1.0));
+  float rimFactor = smoothstep(0.048, 0.0, abs(d)) * mask;
+  vec2 xrayUv = clamp(uv - refractDir * rimFactor * 0.006, vec2(0.0), vec2(1.0));
 
-  vec4 blueprintCol = texture(u_texBlueprint, uv);
-  vec4 inspectCol = texture(u_texInspect, inspectUv);
-  vec3 col = mix(blueprintCol.rgb, inspectCol.rgb, mask);
+  vec4 surfaceCol = texture(u_texSurface, uv);
+  vec4 xrayCol = texture(u_texXray, xrayUv);
+  vec3 col = mix(surfaceCol.rgb, xrayCol.rgb, mask);
 
-  // Crisp 1px optical aperture ring + subtle highlight arc
+  // Subtle outer drop shadow framing the loupe + crisp #E86A17 optical ring
   if (u_radius > 0.002 && u_radius < 1.5) {
+    float outerShadow = exp(-max(d, 0.0) * 32.0) * 0.28 * (1.0 - mask);
+    col *= (1.0 - outerShadow);
+
     float px = 1.25 / max(u_res.y, 1.0);
-    float ring = smoothstep(px * 2.2, 0.0, abs(d));
+    float ring = smoothstep(px * 2.3, 0.0, abs(d));
     float arcSpec = clamp(dot(refractDir, normalize(vec2(-0.65, -0.75))), 0.0, 1.0);
-    vec3 ringCol = mix(vec3(0.910, 0.416, 0.090), vec3(0.93, 0.95, 0.97), arcSpec * 0.45);
-    col = mix(col, ringCol, ring * (0.68 + 0.32 * u_active));
+    vec3 ringCol = mix(vec3(0.910, 0.416, 0.090), vec3(0.96, 0.94, 0.92), arcSpec * 0.35);
+    col = mix(col, ringCol, ring * (0.76 + 0.24 * u_active));
   }
 
   fragColor = vec4(col, 1.0);
 }
 `;
 
+export interface DrawerIrisConfig {
+  schematicId: ProjectSchematicId;
+  title: string;
+  screenshotUrl?: string;
+}
+
 export interface DrawerIrisController {
-  activate(svgEl: SVGSVGElement): void;
+  activate(config: DrawerIrisConfig): void;
   deactivate(): void;
 }
 
-function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null {
+function compileShader(
+  gl: WebGL2RenderingContext,
+  type: number,
+  source: string
+): WebGLShader | null {
   const shader = gl.createShader(type);
   if (!shader) return null;
   gl.shaderSource(shader, source);
@@ -102,176 +121,45 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function styleSvgClone(svgEl: SVGSVGElement, mode: 'blueprint' | 'inspect', width: number, height: number): string {
-  const clone = svgEl.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', String(width));
-  clone.setAttribute('height', String(height));
-  clone.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-
-  const elements = clone.querySelectorAll<SVGElement>('path, rect, circle, polygon, polyline, line');
-  for (const el of elements) {
-    const stroke = (el.getAttribute('stroke') ?? '').toUpperCase();
-    const fill = (el.getAttribute('fill') ?? '').toUpperCase();
-
-    if (mode === 'blueprint') {
-      if (stroke && stroke !== 'NONE') {
-        if (stroke === '#E86A17') {
-          el.setAttribute('stroke', '#6D85A2');
-        } else if (stroke === '#EEF1F4' || stroke === '#A2AAB6') {
-          el.setAttribute('stroke', '#6A819C');
-        } else if (stroke === '#181C22' || stroke === '#232830') {
-          el.setAttribute('stroke', '#17222F');
-        } else {
-          el.setAttribute('stroke', '#42566E');
-        }
-      }
-      if (fill && fill !== 'NONE') {
-        if (fill === '#E86A17') {
-          el.setAttribute('fill', '#6D85A2');
-        } else if (fill === '#EEF1F4') {
-          el.setAttribute('fill', '#7A92AE');
-        } else if (fill === '#1C2026') {
-          el.setAttribute('fill', '#101822');
-        }
-      }
-    } else {
-      if (stroke && stroke !== 'NONE') {
-        if (stroke === '#E86A17') {
-          el.setAttribute('stroke', '#E86A17');
-          const prevW = parseFloat(el.getAttribute('stroke-width') ?? '1.4');
-          el.setAttribute('stroke-width', String(Math.max(1.8, prevW * 1.25)));
-        } else if (stroke === '#181C22' || stroke === '#232830') {
-          el.setAttribute('stroke', '#222832');
-        } else if (stroke === '#5A6577' || stroke === '#323944') {
-          el.setAttribute('stroke', '#93A0B2');
-        } else {
-          el.setAttribute('stroke', '#EEF1F4');
-        }
-      }
-      if (fill && fill !== 'NONE') {
-        if (fill === '#E86A17') {
-          el.setAttribute('fill', '#E86A17');
-        } else if (fill === '#1C2026') {
-          el.setAttribute('fill', '#1E242D');
-        }
-      }
-    }
-  }
-
-  return new XMLSerializer().serializeToString(clone);
-}
-
-function loadSvgImage(svgMarkup: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+function loadOptionalScreenshot(url?: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
-    img.onerror = (err) => {
-      URL.revokeObjectURL(url);
-      reject(err);
-    };
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
     img.src = url;
   });
 }
 
-function drawGridLayer(
-  ctx: CanvasRenderingContext2D,
+function buildSurfaceCanvas(
   w: number,
   h: number,
-  mode: 'blueprint' | 'inspect'
-): void {
-  ctx.fillStyle = mode === 'blueprint' ? '#0B1016' : '#0E1012';
-  ctx.fillRect(0, 0, w, h);
-
-  const stepMinor = Math.max(16, Math.round(w / 32));
-  const stepMajor = stepMinor * 4;
-
-  ctx.lineWidth = 1;
-  ctx.strokeStyle =
-    mode === 'blueprint' ? 'rgba(110, 148, 192, 0.08)' : 'rgba(232, 106, 23, 0.05)';
-  ctx.beginPath();
-  for (let x = stepMinor; x < w; x += stepMinor) {
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, h);
-  }
-  for (let y = stepMinor; y < h; y += stepMinor) {
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(w, y + 0.5);
-  }
-  ctx.stroke();
-
-  ctx.strokeStyle =
-    mode === 'blueprint' ? 'rgba(125, 162, 206, 0.16)' : 'rgba(232, 106, 23, 0.13)';
-  ctx.beginPath();
-  for (let x = stepMajor; x < w; x += stepMajor) {
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, h);
-  }
-  for (let y = stepMajor; y < h; y += stepMajor) {
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(w, y + 0.5);
-  }
-  ctx.stroke();
-
-  if (mode === 'inspect') {
-    // Subtle corner calibration brackets
-    ctx.strokeStyle = 'rgba(232, 106, 23, 0.45)';
-    ctx.lineWidth = 1.5;
-    const pad = 12;
-    const arm = 14;
-    ctx.beginPath();
-    ctx.moveTo(pad, pad + arm);
-    ctx.lineTo(pad, pad);
-    ctx.lineTo(pad + arm, pad);
-    ctx.moveTo(w - pad - arm, pad);
-    ctx.lineTo(w - pad, pad);
-    ctx.lineTo(w - pad, pad + arm);
-    ctx.moveTo(pad, h - pad - arm);
-    ctx.lineTo(pad, h - pad);
-    ctx.lineTo(pad + arm, h - pad);
-    ctx.moveTo(w - pad - arm, h - pad);
-    ctx.lineTo(w - pad, h - pad);
-    ctx.lineTo(w - pad, h - pad - arm);
-    ctx.stroke();
-  }
-}
-
-async function buildWorldCanvas(
-  svgEl: SVGSVGElement,
-  mode: 'blueprint' | 'inspect',
-  w: number,
-  h: number
-): Promise<HTMLCanvasElement> {
+  schematicId: ProjectSchematicId,
+  title: string,
+  screenshotImg: HTMLImageElement | null
+): HTMLCanvasElement {
   const off = document.createElement('canvas');
   off.width = w;
   off.height = h;
   const ctx = off.getContext('2d');
   if (!ctx) return off;
+  renderSurfaceLayer(ctx, w, h, schematicId, title, screenshotImg);
+  return off;
+}
 
-  drawGridLayer(ctx, w, h, mode);
-
-  const svgPadX = Math.round(w * 0.06);
-  const svgPadY = Math.round(h * 0.06);
-  const innerW = w - svgPadX * 2;
-  const innerH = h - svgPadY * 2;
-  const markup = styleSvgClone(svgEl, mode, innerW, innerH);
-  const img = await loadSvgImage(markup);
-
-  if (mode === 'inspect') {
-    ctx.save();
-    ctx.shadowColor = 'rgba(232, 106, 23, 0.35)';
-    ctx.shadowBlur = 10;
-    ctx.drawImage(img, svgPadX, svgPadY, innerW, innerH);
-    ctx.restore();
-  } else {
-    ctx.drawImage(img, svgPadX, svgPadY, innerW, innerH);
-  }
-
+function buildXrayCanvas(
+  w: number,
+  h: number,
+  schematicId: ProjectSchematicId,
+  title: string
+): HTMLCanvasElement {
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const ctx = off.getContext('2d');
+  if (!ctx) return off;
+  renderXrayLayer(ctx, w, h, schematicId, title);
   return off;
 }
 
@@ -291,10 +179,10 @@ export function createDrawerIrisController(): DrawerIrisController {
   let gl: WebGL2RenderingContext | null = null;
   let program: WebGLProgram | null = null;
   let vao: WebGLVertexArrayObject | null = null;
-  let texBlueprint: WebGLTexture | null = null;
-  let texInspect: WebGLTexture | null = null;
-  let uTexBlueprint: WebGLUniformLocation | null = null;
-  let uTexInspect: WebGLUniformLocation | null = null;
+  let texSurface: WebGLTexture | null = null;
+  let texXray: WebGLTexture | null = null;
+  let uTexSurface: WebGLUniformLocation | null = null;
+  let uTexXray: WebGLUniformLocation | null = null;
   let uRes: WebGLUniformLocation | null = null;
   let uCenter: WebGLUniformLocation | null = null;
   let uRadius: WebGLUniformLocation | null = null;
@@ -305,18 +193,23 @@ export function createDrawerIrisController(): DrawerIrisController {
   let active = false;
   let generation = 0;
   let texturesReady = false;
-  let reducedInspect = false;
+  let reducedXray = false;
 
-  let cx = 0.5;
-  let cy = 0.5;
+  const restX = 0.58;
+  const restY = 0.5;
+  const restRadius = 0.16;
+  const inspectRadius = 0.34;
+
+  let cx = restX;
+  let cy = restY;
   let vx = 0;
   let vy = 0;
-  let targetX = 0.5;
-  let targetY = 0.5;
+  let targetX = restX;
+  let targetY = restY;
 
-  let radius = 0.15;
+  let radius = restRadius;
   let vRadius = 0;
-  let targetRadius = 0.15;
+  let targetRadius = restRadius;
 
   let activeBlend = 0;
   let targetBlend = 0;
@@ -345,14 +238,14 @@ export function createDrawerIrisController(): DrawerIrisController {
       return false;
     }
     const vertexArray = ctx.createVertexArray();
-    const tb = ctx.createTexture();
-    const ti = ctx.createTexture();
-    if (!vertexArray || !tb || !ti) {
+    const ts = ctx.createTexture();
+    const tx = ctx.createTexture();
+    if (!vertexArray || !ts || !tx) {
       failed = true;
       return false;
     }
 
-    for (const tex of [tb, ti]) {
+    for (const tex of [ts, tx]) {
       ctx.bindTexture(ctx.TEXTURE_2D, tex);
       ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MIN_FILTER, ctx.LINEAR);
       ctx.texParameteri(ctx.TEXTURE_2D, ctx.TEXTURE_MAG_FILTER, ctx.LINEAR);
@@ -363,10 +256,10 @@ export function createDrawerIrisController(): DrawerIrisController {
     gl = ctx;
     program = prog;
     vao = vertexArray;
-    texBlueprint = tb;
-    texInspect = ti;
-    uTexBlueprint = ctx.getUniformLocation(prog, 'u_texBlueprint');
-    uTexInspect = ctx.getUniformLocation(prog, 'u_texInspect');
+    texSurface = ts;
+    texXray = tx;
+    uTexSurface = ctx.getUniformLocation(prog, 'u_texSurface');
+    uTexXray = ctx.getUniformLocation(prog, 'u_texXray');
     uRes = ctx.getUniformLocation(prog, 'u_res');
     uCenter = ctx.getUniformLocation(prog, 'u_center');
     uRadius = ctx.getUniformLocation(prog, 'u_radius');
@@ -396,12 +289,12 @@ export function createDrawerIrisController(): DrawerIrisController {
     gl.bindVertexArray(vao);
 
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texBlueprint);
-    gl.uniform1i(uTexBlueprint, 0);
+    gl.bindTexture(gl.TEXTURE_2D, texSurface);
+    gl.uniform1i(uTexSurface, 0);
 
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, texInspect);
-    gl.uniform1i(uTexInspect, 1);
+    gl.bindTexture(gl.TEXTURE_2D, texXray);
+    gl.uniform1i(uTexXray, 1);
 
     gl.uniform2f(uRes, physW, physH);
     gl.uniform2f(uCenter, cx, cy);
@@ -422,8 +315,8 @@ export function createDrawerIrisController(): DrawerIrisController {
     if (!toggleBtn) return;
     if (active && texturesReady && reducedMotionQuery.matches) {
       toggleBtn.hidden = false;
-      toggleBtn.setAttribute('aria-pressed', reducedInspect ? 'true' : 'false');
-      toggleBtn.textContent = reducedInspect ? 'Blueprint Layer' : 'Inspect Layer';
+      toggleBtn.setAttribute('aria-pressed', reducedXray ? 'true' : 'false');
+      toggleBtn.textContent = reducedXray ? 'UI Surface' : 'X-Ray Internals';
     } else {
       toggleBtn.hidden = true;
     }
@@ -434,7 +327,7 @@ export function createDrawerIrisController(): DrawerIrisController {
     syncSize();
     cx = 0.5;
     cy = 0.5;
-    radius = reducedInspect ? 2.0 : 0.0;
+    radius = reducedXray ? 2.0 : 0.0;
     activeBlend = 0;
     drawFrame();
     syncReducedToggleUi();
@@ -511,9 +404,9 @@ export function createDrawerIrisController(): DrawerIrisController {
     if (!active || reducedMotionQuery.matches) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    targetX = clamp((clientX - rect.left) / rect.width, 0.05, 0.95);
-    targetY = clamp((clientY - rect.top) / rect.height, 0.05, 0.95);
-    targetRadius = 0.27;
+    targetX = clamp((clientX - rect.left) / rect.width, 0.04, 0.96);
+    targetY = clamp((clientY - rect.top) / rect.height, 0.04, 0.96);
+    targetRadius = inspectRadius;
     targetBlend = 1;
     pointerInside = true;
     kickLoop();
@@ -521,9 +414,9 @@ export function createDrawerIrisController(): DrawerIrisController {
 
   const restAperture = () => {
     pointerInside = false;
-    targetX = 0.5;
-    targetY = 0.5;
-    targetRadius = 0.15;
+    targetX = restX;
+    targetY = restY;
+    targetRadius = restRadius;
     targetBlend = 0;
     kickLoop();
   };
@@ -545,7 +438,7 @@ export function createDrawerIrisController(): DrawerIrisController {
 
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
-      reducedInspect = !reducedInspect;
+      reducedXray = !reducedXray;
       renderReduced();
     });
   }
@@ -568,43 +461,43 @@ export function createDrawerIrisController(): DrawerIrisController {
   });
 
   return {
-    activate(svgEl: SVGSVGElement) {
+    activate({ schematicId, title, screenshotUrl }: DrawerIrisConfig) {
       generation += 1;
       const myGen = generation;
       active = true;
       texturesReady = false;
-      reducedInspect = false;
+      reducedXray = false;
       wrap.dataset.irisActive = 'false';
       if (toggleBtn) toggleBtn.hidden = true;
 
       if (!ensureGl()) return;
       syncSize();
-      const texW = Math.max(640, physW || 640);
-      const texH = Math.max(360, physH || 360);
+      const texW = Math.max(960, physW || 960);
+      const texH = Math.max(540, physH || 540);
 
-      void Promise.all([
-        buildWorldCanvas(svgEl, 'blueprint', texW, texH),
-        buildWorldCanvas(svgEl, 'inspect', texW, texH),
-      ])
-        .then(([blueprintCanvas, inspectCanvas]) => {
-          if (!active || myGen !== generation || !gl || !texBlueprint || !texInspect) return;
+      void loadOptionalScreenshot(screenshotUrl)
+        .then((screenshotImg) => {
+          if (!active || myGen !== generation || !gl || !texSurface || !texXray) return;
 
-          gl.bindTexture(gl.TEXTURE_2D, texBlueprint);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blueprintCanvas);
+          const surfaceCanvas = buildSurfaceCanvas(texW, texH, schematicId, title, screenshotImg);
+          const xrayCanvas = buildXrayCanvas(texW, texH, schematicId, title);
 
-          gl.bindTexture(gl.TEXTURE_2D, texInspect);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, inspectCanvas);
+          gl.bindTexture(gl.TEXTURE_2D, texSurface);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, surfaceCanvas);
+
+          gl.bindTexture(gl.TEXTURE_2D, texXray);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, xrayCanvas);
 
           texturesReady = true;
           wrap.dataset.irisActive = 'true';
-          cx = 0.5;
-          cy = 0.5;
-          targetX = 0.5;
-          targetY = 0.5;
+          cx = restX;
+          cy = restY;
+          targetX = restX;
+          targetY = restY;
           vx = 0;
           vy = 0;
-          radius = 0.15;
-          targetRadius = 0.15;
+          radius = restRadius;
+          targetRadius = restRadius;
           vRadius = 0;
           activeBlend = 0;
           targetBlend = 0;
@@ -619,7 +512,6 @@ export function createDrawerIrisController(): DrawerIrisController {
           }
         })
         .catch(() => {
-          // Fallback to static SVG cleanly
           wrap.dataset.irisActive = 'false';
         });
     },

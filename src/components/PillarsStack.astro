@@ -14,6 +14,7 @@ import SchematicSvg from './SchematicSvg.astro';
         <article
           class="pillar-card"
           data-pillar-card
+          data-pillar-minimal={pillar.minimal ? 'true' : undefined}
           style={`--card-index: ${index};`}
           aria-labelledby={`${pillar.id}-title`}
         >
@@ -25,9 +26,11 @@ import SchematicSvg from './SchematicSvg.astro';
 
               <p class="pillar-desc">{pillar.description}</p>
 
-              <p class="pillar-stack-line">
-                {pillar.stack.join(' · ')}
-              </p>
+              {pillar.stack.length > 0 && (
+                <p class="pillar-stack-line">
+                  {pillar.stack.join(' · ')}
+                </p>
+              )}
             </div>
 
             <div class="pillar-visual">
