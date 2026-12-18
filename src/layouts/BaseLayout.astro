@@ -14,8 +14,11 @@ const {
   description = SITE.ogDescription,
 } = Astro.props;
 
-const canonicalUrl = new URL(Astro.url.pathname, SITE.siteUrl).toString();
-const ogImageUrl = new URL(SITE.ogImage, SITE.siteUrl).toString();
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const canonicalBase = Astro.site ?? SITE.siteUrl;
+const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).toString();
+const faviconUrl = `${base}favicon.svg`;
+const ogImageUrl = new URL(`${base}${SITE.ogImage.replace(/^\//, '')}`, canonicalBase).toString();
 ---
 
 <!doctype html>
@@ -28,7 +31,7 @@ const ogImageUrl = new URL(SITE.ogImage, SITE.siteUrl).toString();
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href={faviconUrl} />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />

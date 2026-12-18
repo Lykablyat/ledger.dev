@@ -25,7 +25,7 @@ export const SITE: SiteConfig = {
   githubHandle: 'github.com/Lykablyat',
   email: 'emre@ledger.dev',
   emailHref: 'mailto:emre@ledger.dev',
-  siteUrl: 'https://ledger.dev',
+  siteUrl: 'https://Lykablyat.github.io',
   ogTitle: 'Emre Düzcan (Ledger) — Software & Systems Engineer',
   ogDescription:
     'Personal portfolio & project lab of Emre Düzcan ("Ledger"): Rust native systems, raw C tooling, zero-knowledge P2P, offline 3D inspection, and STM32 embedded telemetry.',
