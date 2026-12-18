@@ -6,6 +6,7 @@ domainLabel: "Security · Systems"
 status: "Private / Commercial"
 year: "2025"
 summary: "Serverless, zero-knowledge encrypted P2P messenger rebuilt in Rust and Android NDK using redb storage and local-only cryptographic keys."
+tagline: "WW2-Inspired Encryption"
 stack: ["Rust", "Android NDK", "redb", "Zero-Knowledge P2P", "Local Keys"]
 specs:
   - label: "Source Status"

@@ -6,6 +6,7 @@ domainLabel: "Systems · Embedded"
 status: "Public · 1st Place & Global Nominee"
 year: "2024"
 summary: "Pure-Rust astronaut biometric telemetry suite built with egui, tokio, and rusqlite, compiling to both desktop and mobile targets."
+tagline: "NASA Space Apps 1st Place & Global Nominee"
 highlight: "NASA Space Apps 1st Place & Global Nominee"
 stack: ["Rust", "egui", "tokio", "rusqlite", "Desktop & Mobile"]
 specs:

@@ -85,22 +85,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
                 data-stack={JSON.stringify(entry.data.stack)}
                 data-specs={JSON.stringify(entry.data.specs)}
               >
-                <span class="archive-row-main">
-                  <span class="archive-row-title">{entry.data.title}</span>
-                  {entry.data.highlight && (
-                    <span class="archive-row-highlight">{entry.data.highlight}</span>
-                  )}
-                </span>
-
-                <span class="archive-row-domain">{entry.data.domainLabel}</span>
-
-                <span class="archive-row-tags">
-                  {entry.data.stack.slice(0, 3).map((tag) => (
-                    <span class="spec-tag">{tag}</span>
-                  ))}
-                </span>
-
-                <span class="archive-row-arrow" aria-hidden="true">→</span>
+                <span class="archive-row-title">{entry.data.title}</span>
+                <span class="archive-row-tagline">{entry.data.tagline}</span>
               </button>
             </li>
           );

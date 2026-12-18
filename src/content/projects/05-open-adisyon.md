@@ -6,6 +6,7 @@ domainLabel: "Mobile · Desktop"
 status: "Public · Open Source"
 year: "2025"
 summary: "Local-network restaurant POS and tab management system built in Kotlin Multiplatform (Compose) for Android and Desktop JVM."
+tagline: "Built for My Favorite Coffee Shop"
 stack: ["Kotlin Multiplatform", "Compose", "Android", "Desktop JVM", "LAN POS"]
 specs:
   - label: "Architecture"

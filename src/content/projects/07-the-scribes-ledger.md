@@ -6,6 +6,7 @@ domainLabel: "Systems · Desktop"
 status: "Public · Open Source"
 year: "2025"
 summary: "Native Rust desktop novel-writing application with chapter/scene organization, rich text spans, and manuscript compilation."
+tagline: "Scrivener, But Better (Because Rust)"
 stack: ["Rust", "Native Desktop", "Rich Text Spans", "Manuscript Compiler"]
 specs:
   - label: "Platform"

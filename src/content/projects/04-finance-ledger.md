@@ -6,6 +6,7 @@ domainLabel: "Mobile"
 status: "Private / Commercial"
 year: "2025"
 summary: "Offline-first personal finance and Turkish installment (taksit) tracker built in Flutter/Dart with custom GLSL shaders."
+tagline: "Surviving Turkish Installments"
 stack: ["Flutter", "Dart", "GLSL Shaders", "Offline-First", "Taksit Ledger"]
 specs:
   - label: "Source Status"

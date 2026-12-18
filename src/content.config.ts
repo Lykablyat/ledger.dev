@@ -12,6 +12,7 @@ const projects = defineCollection({
     status: z.string(),
     year: z.string(),
     summary: z.string(),
+    tagline: z.string(),
     highlight: z.string().optional(),
     stack: z.array(z.string()),
     specs: z.array(

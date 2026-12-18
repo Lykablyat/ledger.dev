@@ -6,6 +6,7 @@ domainLabel: "Systems · 3D"
 status: "Private / Commercial"
 year: "2025"
 summary: "Pure-Rust IFC/BIM structural pre-check engine (crates/engine) and 3D Bevy/egui viewer (crates/viewer) built to catch architectural-structural conflicts early."
+tagline: "Taking Engineers' Jobs"
 stack: ["Rust", "Bevy", "egui", "IFC", "BIM"]
 specs:
   - label: "Source Status"

@@ -6,6 +6,7 @@ domainLabel: "Systems · Graphics"
 status: "Public · Open Source"
 year: "2025"
 summary: "Pure-Rust GPU shader and real-time physics UI specimen suite built on Iced 0.13 and wgpu WGSL."
+tagline: "Pushing The Limits of the Rust UI Ecosystem"
 stack: ["Rust", "Iced 0.13", "wgpu", "WGSL", "Real-Time Physics"]
 specs:
   - label: "UI Framework"

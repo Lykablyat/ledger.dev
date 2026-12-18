@@ -6,6 +6,7 @@ domainLabel: "Systems · AI"
 status: "Private"
 year: "2026"
 summary: "Multi-crate local Rust voice and VLM assistant (marvin-core, marvin-hud) integrating local GGUF/ONNX STT, TTS, and VLM pipelines."
+tagline: "Depressed Local Voice Assistant"
 stack: ["Rust", "GGUF", "ONNX", "STT & TTS", "VLM"]
 specs:
   - label: "Source Status"
