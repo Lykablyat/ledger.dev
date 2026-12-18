@@ -36,9 +36,8 @@
     --stagger-step: 24ms;
 
     /* Layout */
-    --header-height: 60px;
     --container-max: 1120px;
-    --gutter: clamp(1rem, 3.2vw, 2.25rem);
+    --gutter: clamp(24px, 5vw, 64px);
 
     /* Pure CSS Matte Carbon-Fiber Twill (3–4.5% luminance delta over #0E1012) */
     --carbon-weave-image:

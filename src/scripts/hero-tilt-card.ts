@@ -18,6 +18,8 @@ const FRAG_SRC = `#version 300 es
 precision highp float;
 
 uniform vec2 u_res;
+uniform vec2 u_cardHalf;
+uniform float u_cardRadius;
 uniform vec2 u_tilt;
 uniform float u_hover;
 uniform float u_phase;
@@ -46,15 +48,10 @@ float sdRoundBox(vec2 p, vec2 b, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 
-float sdBox(vec2 p, vec2 b) {
-  vec2 d = abs(p) - b;
-  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-}
-
 void main() {
   float minDim = max(min(u_res.x, u_res.y), 1.0);
   vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / minDim;
-  float px = 1.15 / minDim;
+  float px = 1.25 / minDim;
 
   // Orthonormal 3D basis from yaw (u_tilt.x) & pitch (u_tilt.y)
   float cy = cos(u_tilt.x);
@@ -69,11 +66,11 @@ void main() {
   vec3 ro = vec3(0.0, 0.0, 2.35);
   vec3 rd = normalize(vec3(uv, -1.65));
 
-  vec2 cardHalf = vec2(0.38, 0.48);
-  float cardRadius = 0.024;
+  vec2 cardHalf = u_cardHalf;
+  float cardRadius = u_cardRadius;
 
-  // Cast shadow onto rear background plane (z = -0.18)
-  vec3 lightDir = normalize(vec3(-0.35, 0.52, 0.78));
+  // Cast shadow onto rear plane (z = -0.18)
+  vec3 lightDir = normalize(vec3(-0.32, 0.50, 0.80));
   float denomBg = rd.z;
   vec3 col = vec3(0.0);
   float outAlpha = 0.0;
@@ -88,14 +85,14 @@ void main() {
         vec3 shHit = bgHit + lightDir * tSh;
         vec2 shLocal = vec2(dot(shHit, bx), dot(shHit, by));
         float dShadow = sdRoundBox(shLocal, cardHalf, cardRadius);
-        float shadow = exp(-max(dShadow, 0.0) * 16.0) * 0.42;
-        col = vec3(0.015, 0.018, 0.022) * shadow;
+        float shadow = exp(-max(dShadow, 0.0) * 18.0) * 0.44;
+        col = vec3(0.012, 0.015, 0.019) * shadow;
         outAlpha = max(outAlpha, shadow * 0.88);
       }
     }
   }
 
-  // Ray-plane intersection onto tilted hardware plate
+  // Ray-plane intersection onto tilted anodized plate
   float denom = dot(rd, bn);
   if (abs(denom) > 0.0001) {
     float th = -dot(ro, bn) / denom;
@@ -106,93 +103,70 @@ void main() {
       float cardMask = smoothstep(px * 1.4, -px * 1.4, dCard);
 
       if (cardMask > 0.001) {
-        // Matte anodized slate + fine brushed horizontal anisotropy + carbon weave
+        // Matte anodized slate + fine brushed horizontal anisotropy + subtle weave
         float aniso = noise2(vec2(local.x * 16.0, local.y * 230.0));
-        float twill = sin((local.x + local.y) * 190.0) * sin((local.x - local.y) * 190.0);
-        vec3 baseSlate = vec3(0.075, 0.088, 0.104);
-        vec3 surface = baseSlate + (aniso - 0.5) * 0.014 + twill * 0.006;
+        float twill = sin((local.x + local.y) * 195.0) * sin((local.x - local.y) * 195.0);
+        vec3 baseSlate = vec3(0.072, 0.084, 0.100);
+        vec3 surface = baseSlate + (aniso - 0.5) * 0.012 + twill * 0.0045;
 
         // Recessed inner frame bevel
-        float dInner = sdRoundBox(local, cardHalf - vec2(0.028), 0.012);
+        vec2 innerHalf = cardHalf - vec2(0.036);
+        float dInner = sdRoundBox(local, innerHalf, max(cardRadius * 0.65, 0.008));
         float innerBevel = smoothstep(px * 2.0, 0.0, abs(dInner));
-        surface = mix(surface, vec3(0.18, 0.21, 0.26), innerBevel * 0.55);
+        surface = mix(surface, vec3(0.18, 0.21, 0.26), innerBevel * 0.45);
 
-        // Engraved 8x10 graticule & center crosshair ticks inside frame
+        // Subtle square Tektronix graticule inside inner frame (5x3 proportions)
         if (dInner < 0.0) {
-          vec2 gCoord = (local / (cardHalf - vec2(0.028))) * vec2(4.0, 5.0);
-          vec2 gCell = abs(fract(gCoord - 0.5) - 0.5) / vec2(4.0, 5.0);
+          vec2 gCoord = (local / innerHalf) * vec2(5.0, 3.0);
+          vec2 gCell = abs(fract(gCoord - 0.5) - 0.5) / vec2(5.0, 3.0);
           float gridLine = smoothstep(px * 1.35, 0.0, min(gCell.x, gCell.y));
-          surface = mix(surface, vec3(0.145, 0.172, 0.212), gridLine * 0.45);
+          surface = mix(surface, vec3(0.135, 0.160, 0.198), gridLine * 0.36);
 
-          float axisX = smoothstep(px * 1.4, 0.0, abs(local.y));
-          float axisY = smoothstep(px * 1.4, 0.0, abs(local.x));
-          float tickX = smoothstep(0.012, 0.0, abs(local.y)) * smoothstep(px * 1.2, 0.0, abs(fract(local.x * 24.0) - 0.5) / 24.0);
-          float tickY = smoothstep(0.012, 0.0, abs(local.x)) * smoothstep(px * 1.2, 0.0, abs(fract(local.y * 24.0) - 0.5) / 24.0);
-          float crosshair = max(max(axisX, axisY) * 0.35, max(tickX, tickY) * 0.65);
-          surface = mix(surface, vec3(0.24, 0.28, 0.34), crosshair);
+          float axisX = smoothstep(px * 1.3, 0.0, abs(local.y));
+          float axisY = smoothstep(px * 1.3, 0.0, abs(local.x));
+          float crosshair = max(axisX, axisY) * 0.22;
+          surface = mix(surface, vec3(0.22, 0.26, 0.32), crosshair);
         }
 
-        // Geometric anodized "L" mark (upper left quadrant)
-        vec2 lOrigin = local - vec2(-0.185, 0.22);
-        float lVert = sdBox(lOrigin - vec2(-0.045, 0.0), vec2(0.020, 0.095));
-        float lHoriz = sdBox(lOrigin - vec2(0.015, -0.075), vec2(0.080, 0.020));
-        float dMark = min(lVert, lHoriz);
-        float markFill = smoothstep(px * 1.2, -px * 1.2, dMark);
-        float markEdge = smoothstep(px * 1.6, 0.0, abs(dMark));
-        surface = mix(surface, vec3(0.125, 0.145, 0.172), markFill);
-        surface = mix(surface, vec3(0.45, 0.50, 0.58), markEdge * 0.7);
-
-        // Top-right #E86A17 amber status pip + micro halo
-        vec2 pipPos = local - vec2(0.275, 0.365);
-        float dPip = length(pipPos) - 0.012;
-        float pipCore = smoothstep(px * 1.2, -px * 1.2, dPip);
-        float pipGlow = exp(-max(dPip, 0.0) * 95.0) * (0.28 + 0.16 * u_hover);
+        // Top-right #E86A17 amber status pip
         vec3 amber = vec3(0.910, 0.416, 0.090);
+        vec2 pipPos = local - vec2(cardHalf.x - 0.10, cardHalf.y - 0.095);
+        float dPip = length(pipPos) - 0.016;
+        float pipCore = smoothstep(px * 1.2, -px * 1.2, dPip);
+        float pipGlow = exp(-max(dPip, 0.0) * 85.0) * (0.24 + 0.14 * u_hover);
         surface += amber * pipGlow;
-        surface = mix(surface, amber * 1.15, pipCore);
+        surface = mix(surface, amber * 1.12, pipCore);
 
-        // Damped oscilloscope telemetry trace across middle-lower band
-        if (abs(local.x) < 0.31 && local.y > -0.22 && local.y < 0.06) {
-          float xNorm = local.x / 0.31;
+        // Subtle low-contrast oscilloscope trace beside the top-right pip (clear of text)
+        float traceMinX = cardHalf.x - 0.30;
+        float traceMaxX = cardHalf.x - 0.15;
+        if (local.x > traceMinX && local.x < traceMaxX && local.y > cardHalf.y - 0.135 && local.y < cardHalf.y - 0.055) {
+          float xNorm = ((local.x - traceMinX) / (traceMaxX - traceMinX)) * 2.0 - 1.0;
           float env = exp(-xNorm * xNorm * 2.8);
           float tau = 6.2831853;
-          float wave = sin(xNorm * 14.0 - u_phase * tau) * 0.048 * env
-                     + sin(xNorm * 29.0 + u_phase * tau * 2.0) * 0.016 * env;
-          float traceY = -0.075 + wave;
+          float wave = sin(xNorm * 10.0 - u_phase * tau) * 0.020 * env;
+          float traceY = (cardHalf.y - 0.095) + wave;
           float dWave = abs(local.y - traceY);
-          float waveCore = smoothstep(0.0045, 0.001, dWave);
-          float waveBloom = exp(-dWave * 85.0) * (0.34 + 0.16 * u_hover);
-          surface += amber * waveBloom;
-          surface = mix(surface, amber * 1.2, waveCore);
+          float waveCore = smoothstep(0.0055, 0.001, dWave);
+          surface = mix(surface, amber * 0.85, waveCore * (0.50 + 0.25 * u_hover));
         }
 
-        // Bottom 4 recessed telemetry bars (foreshortened cleanly on the plane)
-        for (int i = 0; i < 4; i++) {
-          float fy = -0.255 - float(i) * 0.036;
-          float barW = (i == 0) ? 0.24 : ((i == 1) ? 0.18 : ((i == 2) ? 0.29 : 0.14));
-          vec2 barCenter = vec2(-0.31 + barW, fy);
-          float dBar = sdBox(local - barCenter, vec2(barW, 0.0075));
-          float barMask = smoothstep(px * 1.1, -px * 1.1, dBar);
-          vec3 barCol = (i == 2) ? amber * 0.85 : vec3(0.28, 0.33, 0.40);
-          surface = mix(surface, barCol, barMask * 0.82);
-        }
-
-        // Blinn-Phong specular + Fresnel rim + crisp outer bevel
+        // Blinn-Phong specular + Fresnel rim + crisp outer chamfer edge
         vec3 vDir = normalize(ro - hit);
         vec3 hVec = normalize(lightDir + vDir);
         float ndl = max(dot(bn, lightDir), 0.0);
-        float spec = pow(max(dot(bn, hVec), 0.0001), 42.0) * (0.14 + 0.08 * u_hover);
+        float spec = pow(max(dot(bn, hVec), 0.0001), 46.0) * (0.11 + 0.07 * u_hover);
         float fresnel = pow(max(1.0 - max(dot(vDir, bn), 0.0), 0.0001), 3.0);
 
         // Diagonal anisotropic sweep across plate surface
-        float sweep = exp(-pow(max(abs(local.x * 0.72 + local.y * 0.55 - u_tilt.x * 0.45), 0.0001), 2.0) * 14.0);
-        surface *= (0.72 + 0.38 * ndl);
+        float sweep = exp(-pow(max(abs(local.x * 0.65 + local.y * 0.72 - u_tilt.x * 0.55), 0.0001), 2.0) * 12.0);
+        surface *= (0.78 + 0.30 * ndl);
         surface += vec3(0.62, 0.70, 0.82) * spec;
-        surface += vec3(0.32, 0.38, 0.48) * sweep * (0.06 + 0.07 * u_hover);
-        surface += mix(vec3(0.36, 0.42, 0.52), amber, 0.28) * fresnel * 0.32;
+        surface += vec3(0.32, 0.38, 0.48) * sweep * (0.045 + 0.055 * u_hover);
+        surface += mix(vec3(0.36, 0.42, 0.52), amber, 0.22) * fresnel * 0.28;
 
-        // Crisp 1px outer chamfer edge
-        float edgeBevel = smoothstep(px * 2.2, 0.0, abs(dCard));
+        // Crisp outer bevel border
+        float edgeBevel = smoothstep(px * 2.1, 0.0, abs(dCard));
         surface = mix(surface, vec3(0.34, 0.39, 0.47), edgeBevel * 0.72);
 
         col = mix(col, surface, cardMask);
@@ -204,6 +178,9 @@ void main() {
   fragColor = vec4(col, outAlpha);
 }
 `;
+
+const CAM_Z = 2.35;
+const PROJ_Z = 1.65;
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader | null {
   const shader = gl.createShader(type);
@@ -239,18 +216,77 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function initCopyEmailButton(wrap: HTMLElement): void {
+  const copyBtn = wrap.querySelector<HTMLButtonElement>('[data-copy-email]');
+  const labelEl = wrap.querySelector<HTMLElement>('[data-copy-label]');
+  const statusEl = wrap.querySelector<HTMLElement>('[data-copy-status]');
+  if (!copyBtn || !labelEl) return;
+
+  const email = copyBtn.dataset.copyEmail ?? '';
+  if (!email) return;
+
+  let resetTimer = 0;
+
+  const setCopied = (copied: boolean) => {
+    copyBtn.dataset.copied = copied ? 'true' : 'false';
+    labelEl.textContent = copied ? 'Copied' : 'Copy';
+    copyBtn.setAttribute('aria-label', copied ? 'Email address copied' : 'Copy email address');
+    if (statusEl) {
+      statusEl.textContent = copied ? `${email} copied to clipboard.` : '';
+    }
+  };
+
+  copyBtn.addEventListener('click', async () => {
+    let ok = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(email);
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (!ok) {
+      const textarea = document.createElement('textarea');
+      textarea.value = email;
+      textarea.setAttribute('readonly', '');
+      textarea.style.cssText = 'position:fixed;top:-9999px;opacity:0;';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      textarea.remove();
+    }
+
+    if (!ok) return;
+
+    window.clearTimeout(resetTimer);
+    setCopied(true);
+    resetTimer = window.setTimeout(() => setCopied(false), 1800);
+  });
+}
+
 export function initHeroTiltCard(): void {
   const wrap = document.querySelector<HTMLElement>('[data-hero-plate]');
   const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-plate-canvas]');
-  if (!wrap || !canvas) return;
+  const cardEl = document.querySelector<HTMLElement>('[data-calling-card]');
+  if (!wrap || !canvas || !cardEl) return;
 
-  const desktopQuery = window.matchMedia('(min-width: 1024px)');
+  initCopyEmailButton(wrap);
+
+  const finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let gl: WebGL2RenderingContext | null = null;
   let program: WebGLProgram | null = null;
   let vao: WebGLVertexArrayObject | null = null;
   let uRes: WebGLUniformLocation | null = null;
+  let uCardHalf: WebGLUniformLocation | null = null;
+  let uCardRadius: WebGLUniformLocation | null = null;
   let uTilt: WebGLUniformLocation | null = null;
   let uHover: WebGLUniformLocation | null = null;
   let uPhase: WebGLUniformLocation | null = null;
@@ -272,12 +308,22 @@ export function initHeroTiltCard(): void {
   let lastNow = 0;
   let inView = true;
   let isHovered = false;
+  let focusLocked = false;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
+  let interactiveHovered = false;
+
+  // Geometry synced between WebGL shader plane and DOM overlay
   let physW = 0;
   let physH = 0;
+  let canvasCssMin = 300;
+  let cardHalfX = 0.5;
+  let cardHalfY = 0.3;
+  let cardRadius = 0.02;
 
   const ensureGl = (): boolean => {
     if (initialized) return true;
-    if (failed || !desktopQuery.matches) return false;
+    if (failed) return false;
 
     const ctx = canvas.getContext('webgl2', {
       alpha: true,
@@ -287,18 +333,21 @@ export function initHeroTiltCard(): void {
     });
     if (!ctx) {
       failed = true;
+      wrap.dataset.gl = 'fallback';
       return false;
     }
 
     const prog = createProgram(ctx);
     if (!prog) {
       failed = true;
+      wrap.dataset.gl = 'fallback';
       return false;
     }
 
     const vertexArray = ctx.createVertexArray();
     if (!vertexArray) {
       failed = true;
+      wrap.dataset.gl = 'fallback';
       return false;
     }
 
@@ -306,29 +355,55 @@ export function initHeroTiltCard(): void {
     program = prog;
     vao = vertexArray;
     uRes = ctx.getUniformLocation(prog, 'u_res');
+    uCardHalf = ctx.getUniformLocation(prog, 'u_cardHalf');
+    uCardRadius = ctx.getUniformLocation(prog, 'u_cardRadius');
     uTilt = ctx.getUniformLocation(prog, 'u_tilt');
     uHover = ctx.getUniformLocation(prog, 'u_hover');
     uPhase = ctx.getUniformLocation(prog, 'u_phase');
     initialized = true;
+    wrap.dataset.gl = 'active';
     return true;
   };
 
   const syncSize = () => {
-    if (!desktopQuery.matches) return;
-    const rect = wrap.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+    const cardRect = wrap.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    if (cardRect.width <= 0 || cardRect.height <= 0 || canvasRect.width <= 0 || canvasRect.height <= 0) {
+      return;
+    }
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const nextW = Math.round(rect.width * dpr);
-    const nextH = Math.round(rect.height * dpr);
+    const nextW = Math.round(canvasRect.width * dpr);
+    const nextH = Math.round(canvasRect.height * dpr);
     if (nextW !== physW || nextH !== physH) {
       physW = nextW;
       physH = nextH;
       canvas.width = physW;
       canvas.height = physH;
     }
+
+    // Exact projection match: at z=0, world_size = (css_size / canvasMin) * (CAM_Z / PROJ_Z)
+    canvasCssMin = Math.max(Math.min(canvasRect.width, canvasRect.height), 1);
+    const worldPerPx = CAM_Z / (PROJ_Z * canvasCssMin);
+    cardHalfX = (cardRect.width * 0.5) * worldPerPx;
+    cardHalfY = (cardRect.height * 0.5) * worldPerPx;
+    cardRadius = 6 * worldPerPx;
+  };
+
+  const applyCardTransform = () => {
+    const perspPx = PROJ_Z * canvasCssMin;
+    if (
+      Math.abs(yaw) < 0.0005 &&
+      Math.abs(pitch) < 0.0005
+    ) {
+      cardEl.style.transform = '';
+      return;
+    }
+    cardEl.style.transform = `perspective(${perspPx.toFixed(1)}px) rotateY(${yaw.toFixed(5)}rad) rotateX(${(-pitch).toFixed(5)}rad)`;
   };
 
   const drawFrame = () => {
+    applyCardTransform();
     if (!gl || !program || !vao || physW <= 0 || physH <= 0) return;
     gl.viewport(0, 0, physW, physH);
     gl.clearColor(0, 0, 0, 0);
@@ -336,6 +411,8 @@ export function initHeroTiltCard(): void {
     gl.useProgram(program);
     gl.bindVertexArray(vao);
     gl.uniform2f(uRes, physW, physH);
+    gl.uniform2f(uCardHalf, cardHalfX, cardHalfY);
+    gl.uniform1f(uCardRadius, cardRadius);
     gl.uniform2f(uTilt, yaw, pitch);
     gl.uniform1f(uHover, hover);
     gl.uniform1f(uPhase, phase);
@@ -352,7 +429,7 @@ export function initHeroTiltCard(): void {
 
   const renderStatic = () => {
     stopLoop();
-    if (!ensureGl()) return;
+    ensureGl();
     syncSize();
     yaw = 0;
     pitch = 0;
@@ -365,7 +442,7 @@ export function initHeroTiltCard(): void {
 
   const tick = (now: number) => {
     rafId = 0;
-    if (!desktopQuery.matches || !inView || isLabOpen() || document.hidden) {
+    if (!inView || isLabOpen() || document.hidden) {
       lastNow = 0;
       return;
     }
@@ -373,36 +450,34 @@ export function initHeroTiltCard(): void {
       renderStatic();
       return;
     }
-    if (!ensureGl()) return;
+    ensureGl();
     syncSize();
 
     const dt = lastNow ? clamp((now - lastNow) / 1000, 0.001, 0.033) : 0.016;
     lastNow = now;
 
-    // Damped harmonic spring ODE (k = 260, c = 18)
-    const k = 260;
-    const c = 18;
-    const fYaw = (targetYaw - yaw) * k - vYaw * c;
-    const fPitch = (targetPitch - pitch) * k - vPitch * c;
-    vYaw += fYaw * dt;
-    vPitch += fPitch * dt;
+    // Damped harmonic spring ODE (k = 240, c = 20)
+    const k = 240;
+    const c = 20;
+    vYaw += ((targetYaw - yaw) * k - vYaw * c) * dt;
+    vPitch += ((targetPitch - pitch) * k - vPitch * c) * dt;
     yaw += vYaw * dt;
     pitch += vPitch * dt;
 
     hover += (targetHover - hover) * clamp(dt * 12, 0, 1);
 
-    // Integrated phase for continuous waveform sweep (never velocity * total_time)
-    const omega = isHovered ? 0.36 : 0.06;
+    // Integrated phase for subtle oscilloscope sweep
+    const omega = isHovered ? 0.34 : 0.06;
     phase = (phase + dt * omega) % 1.0;
 
     drawFrame();
 
     const settled =
       !isHovered &&
-      Math.abs(targetYaw - yaw) < 0.0008 &&
-      Math.abs(targetPitch - pitch) < 0.0008 &&
-      Math.abs(vYaw) < 0.0008 &&
-      Math.abs(vPitch) < 0.0008 &&
+      Math.abs(targetYaw - yaw) < 0.0006 &&
+      Math.abs(targetPitch - pitch) < 0.0006 &&
+      Math.abs(vYaw) < 0.0006 &&
+      Math.abs(vPitch) < 0.0006 &&
       hover < 0.005;
 
     if (settled) {
@@ -420,7 +495,7 @@ export function initHeroTiltCard(): void {
   };
 
   const kickLoop = () => {
-    if (!desktopQuery.matches || !inView || isLabOpen() || document.hidden) return;
+    if (!inView || isLabOpen() || document.hidden) return;
     if (reducedMotionQuery.matches) {
       renderStatic();
       return;
@@ -430,40 +505,66 @@ export function initHeroTiltCard(): void {
     }
   };
 
-  const updatePointerTilt = (clientX: number, clientY: number) => {
-    const rect = wrap.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = clamp(((clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
-    const ny = clamp(((clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
-    targetYaw = nx * 0.32;
-    targetPitch = ny * 0.24;
-    targetHover = 1;
-    isHovered = true;
-    kickLoop();
-  };
-
-  const resetPointerTilt = () => {
-    targetYaw = 0;
-    targetPitch = 0;
-    targetHover = 0;
-    isHovered = false;
-    kickLoop();
-  };
-
-  wrap.addEventListener('pointerenter', (e) => updatePointerTilt(e.clientX, e.clientY));
-  wrap.addEventListener('pointermove', (e) => updatePointerTilt(e.clientX, e.clientY));
-  wrap.addEventListener('pointerdown', (e) => updatePointerTilt(e.clientX, e.clientY));
-  wrap.addEventListener('pointerleave', resetPointerTilt);
-  wrap.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'mouse') resetPointerTilt();
-  });
-  wrap.addEventListener('pointercancel', resetPointerTilt);
-
-  const resizeObserver = new ResizeObserver(() => {
-    if (!desktopQuery.matches) {
-      stopLoop();
+  const recomputeTilt = () => {
+    if (!finePointerQuery.matches || reducedMotionQuery.matches || focusLocked || !isHovered) {
+      targetYaw = 0;
+      targetPitch = 0;
+      targetHover = isHovered ? 1 : 0;
       return;
     }
+
+    const rect = wrap.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = clamp(((lastPointerX - rect.left) / rect.width) * 2 - 1, -1, 1);
+    const ny = clamp(((lastPointerY - rect.top) / rect.height) * 2 - 1, -1, 1);
+    // Soften tilt while hovering links/buttons so click targets stay steady
+    const dampen = interactiveHovered ? 0.32 : 1.0;
+    targetYaw = nx * 0.22 * dampen;
+    targetPitch = ny * 0.16 * dampen;
+    targetHover = 1;
+  };
+
+  const onPointerMove = (e: PointerEvent) => {
+    if (!finePointerQuery.matches || e.pointerType !== 'mouse') return;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    isHovered = true;
+    const target = e.target as HTMLElement | null;
+    interactiveHovered = Boolean(target?.closest('a, button'));
+    recomputeTilt();
+    kickLoop();
+  };
+
+  const onPointerLeave = () => {
+    isHovered = false;
+    interactiveHovered = false;
+    recomputeTilt();
+    kickLoop();
+  };
+
+  wrap.addEventListener('pointerenter', onPointerMove);
+  wrap.addEventListener('pointermove', onPointerMove);
+  wrap.addEventListener('pointerleave', onPointerLeave);
+  wrap.addEventListener('pointercancel', onPointerLeave);
+
+  // Level the card flat when a keyboard user focuses a link/button inside it
+  wrap.addEventListener('focusin', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.matches(':focus-visible')) {
+      focusLocked = true;
+      recomputeTilt();
+      kickLoop();
+    }
+  });
+  wrap.addEventListener('focusout', () => {
+    if (!wrap.contains(document.activeElement)) {
+      focusLocked = false;
+      recomputeTilt();
+      kickLoop();
+    }
+  });
+
+  const resizeObserver = new ResizeObserver(() => {
     syncSize();
     if (reducedMotionQuery.matches) {
       renderStatic();
@@ -504,18 +605,17 @@ export function initHeroTiltCard(): void {
     }
   });
 
-  const handleMediaChange = () => {
-    if (!desktopQuery.matches) {
-      stopLoop();
-      return;
+  const handleMotionChange = () => {
+    if (reducedMotionQuery.matches) {
+      renderStatic();
+    } else {
+      recomputeTilt();
+      kickLoop();
     }
-    renderStatic();
   };
 
-  desktopQuery.addEventListener('change', handleMediaChange);
-  reducedMotionQuery.addEventListener('change', handleMediaChange);
+  reducedMotionQuery.addEventListener('change', handleMotionChange);
+  finePointerQuery.addEventListener('change', handleMotionChange);
 
-  if (desktopQuery.matches) {
-    renderStatic();
-  }
+  renderStatic();
 }

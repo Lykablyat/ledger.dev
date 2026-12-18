@@ -6,44 +6,80 @@ import { SITE } from '../data/site';
   <div class="container hero-inner" data-hero-content>
     <div class="hero-content">
       <h1 id="hero-title" class="hero-title">
-        {SITE.name} <span class="hero-callsign">{SITE.callsign}</span>
+        <span class="hero-name-row">{SITE.name}</span>
+        <span class="hero-alias-row">a.k.a. {SITE.callsign}</span>
+        <span class="hero-alias-row">
+          a.k.a.{' '}
+          <a
+            class="hero-handle-link"
+            href={SITE.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >Lykablyat</a>
+        </span>
       </h1>
-
-      <p class="hero-role">{SITE.role}</p>
-
-      <p class="hero-bio">{SITE.bio}</p>
-
-      <p class="hero-status" role="status" aria-live="polite">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>{SITE.labStatus}</span>
-      </p>
 
       <div class="hero-actions">
         <a class="btn-primary" href="#archive">
-          <span>Inspect Archive</span>
-          <span aria-hidden="true">→</span>
-        </a>
-        <a
-          class="hero-text-link"
-          href={SITE.githubUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>{SITE.githubHandle}</span>
-          <span aria-hidden="true">↗</span>
+          <span>Project Archive</span>
+          <span aria-hidden="true">↓</span>
         </a>
       </div>
     </div>
 
-    <div class="hero-plate-wrap" data-hero-plate aria-hidden="true">
-      <canvas class="hero-plate-canvas" data-hero-plate-canvas></canvas>
-    </div>
-  </div>
+    <div class="hero-plate-wrap" data-hero-plate>
+      <canvas class="hero-plate-canvas" data-hero-plate-canvas aria-hidden="true"></canvas>
 
-  <div class="container hero-footer">
-    <a class="hero-scroll-hint" href="#pillars" data-hero-cue>
-      <span>Scroll</span>
-      <span aria-hidden="true">↓</span>
-    </a>
+      <address class="calling-card" data-calling-card aria-label="Contact information">
+        <div class="calling-card-head">
+          <div class="calling-card-id">
+            <span class="calling-card-name">{SITE.name}</span>
+            <span class="calling-card-sep" aria-hidden="true">—</span>
+            <span class="calling-card-handle">{SITE.callsign}</span>
+          </div>
+        </div>
+
+        <dl class="calling-card-meta">
+          <div class="calling-card-row">
+            <dt>Email</dt>
+            <dd class="calling-card-email-cell">
+              <a class="calling-card-link" href={SITE.emailHref}>
+                {SITE.email}
+              </a>
+              <button
+                type="button"
+                class="calling-card-copy"
+                data-copy-email={SITE.email}
+                aria-label="Copy email address"
+              >
+                <span data-copy-label>Copy</span>
+              </button>
+            </dd>
+          </div>
+
+          <div class="calling-card-row">
+            <dt>GitHub</dt>
+            <dd>
+              <a
+                class="calling-card-link"
+                href={SITE.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>{SITE.githubHandle}</span>
+                <span class="calling-card-ext" aria-hidden="true">↗</span>
+              </a>
+            </dd>
+          </div>
+
+          <div class="calling-card-row">
+            <dt>Location</dt>
+            <dd class="calling-card-value">{SITE.location}</dd>
+          </div>
+        </dl>
+
+        <span class="sr-only" role="status" aria-live="polite" data-copy-status></span>
+      </address>
+    </div>
   </div>
 </section>

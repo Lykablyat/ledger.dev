@@ -47,9 +47,7 @@ export function initLabWipe(): void {
 
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   const backgroundLandmarks = [
-    document.querySelector<HTMLElement>('.site-header'),
     document.getElementById('main-content'),
-    document.querySelector<HTMLElement>('.site-footer'),
   ].filter((el): el is HTMLElement => Boolean(el));
 
   let lastTrigger: HTMLElement | null = null;

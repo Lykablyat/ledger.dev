@@ -8,6 +8,7 @@ export interface SiteConfig {
   githubHandle: string;
   email: string;
   emailHref: string;
+  location: string;
   siteUrl: string;
   ogTitle: string;
   ogDescription: string;
@@ -25,6 +26,7 @@ export const SITE: SiteConfig = {
   githubHandle: 'github.com/Lykablyat',
   email: 'emre@ledger.dev',
   emailHref: 'mailto:emre@ledger.dev',
+  location: 'Kırklareli, TR',
   siteUrl: 'https://Lykablyat.github.io',
   ogTitle: 'Emre Düzcan (Ledger) — Software & Systems Engineer',
   ogDescription:

@@ -90,13 +90,12 @@
     top: 0.75rem;
   }
 
-  /* Sticky Header Anchor Offset */
+  /* Section Anchor Offset */
   h1[id],
   h2[id],
   h3[id],
-  section[id],
-  footer[id] {
-    scroll-margin-top: calc(var(--header-height) + 16px);
+  section[id] {
+    scroll-margin-top: 24px;
   }
 
   /* Enlarged 44x44 Hit Target Without Growing the 24x24 Visual Icon */

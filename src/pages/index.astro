@@ -1,11 +1,9 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import PillarsStack from '../components/PillarsStack.astro';
 import ProjectArchive, { type RenderedProject } from '../components/ProjectArchive.astro';
-import Footer from '../components/Footer.astro';
 import BlueprintLab from '../components/BlueprintLab.astro';
 
 const rawProjects = await getCollection('projects');
@@ -20,15 +18,12 @@ const renderedProjects: RenderedProject[] = await Promise.all(
 ---
 
 <BaseLayout>
-  <Header />
-
   <main id="main-content" tabindex="-1">
     <Hero />
     <PillarsStack />
     <ProjectArchive projects={renderedProjects} />
   </main>
 
-  <Footer />
   <BlueprintLab />
 </BaseLayout>
 
