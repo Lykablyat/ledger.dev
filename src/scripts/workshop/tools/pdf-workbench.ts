@@ -254,8 +254,10 @@ export function createPdfWorkbench(container: HTMLElement): WorkshopToolHandle {
     const a = document.createElement('a');
     a.href = url;
     a.download = filename;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 15000);
     updateStatus(`Exported ${subset.length} page${subset.length === 1 ? '' : 's'}`);
   };
 

@@ -49,14 +49,27 @@ function csvToHtmlTable(csv: string): string {
   return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function downloadBlob(filename: string, bytes: Uint8Array): void {
+const MAX_CANVAS_HEIGHT = 14500;
+
+function createPdfBlobUrl(bytes: Uint8Array): string {
+  if (!bytes || bytes.byteLength === 0) {
+    throw new Error('Generated PDF is empty (0 bytes).');
+  }
   const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
+  if (blob.size === 0) {
+    throw new Error('Generated PDF blob is empty (0 bytes).');
+  }
+  return URL.createObjectURL(blob);
+}
+
+function triggerDownloadUrl(filename: string, url: string): void {
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
 }
 
 async function imageFileToPngBytes(file: File): Promise<{ bytes: Uint8Array; isJpeg: boolean }> {
@@ -92,6 +105,8 @@ export function createUniversalConverter(container: HTMLElement): WorkshopToolHa
   let images: ImageItem[] = [];
   let nextImgId = 1;
   let slideCount = 0;
+  let lastDownloadUrl: string | null = null;
+  let revokeTimer = 0;
 
   root.innerHTML = `
     <div class="ws-toolbar">
@@ -145,17 +160,41 @@ export function createUniversalConverter(container: HTMLElement): WorkshopToolHa
   const exportBtn = root.querySelector<HTMLButtonElement>('[data-conv-export]')!;
   const clearBtn = root.querySelector<HTMLButtonElement>('[data-conv-clear]')!;
 
-  const setNote = (text: string | null) => {
+  const clearLastDownload = () => {
+    if (revokeTimer) {
+      window.clearTimeout(revokeTimer);
+      revokeTimer = 0;
+    }
+    if (lastDownloadUrl) {
+      URL.revokeObjectURL(lastDownloadUrl);
+      lastDownloadUrl = null;
+    }
+  };
+
+  const setNote = (text: string | null, downloadLink?: { filename: string; url: string }) => {
     if (!text) {
       noteEl.hidden = true;
       noteEl.textContent = '';
       return;
     }
     noteEl.hidden = false;
-    noteEl.textContent = text;
+    noteEl.innerHTML = '';
+    const msg = document.createElement('span');
+    msg.textContent = text;
+    noteEl.appendChild(msg);
+
+    if (downloadLink) {
+      const link = document.createElement('a');
+      link.className = 'ws-conv-dl-link';
+      link.href = downloadLink.url;
+      link.download = downloadLink.filename;
+      link.textContent = `Download ${downloadLink.filename}`;
+      noteEl.appendChild(link);
+    }
   };
 
   const resetView = () => {
+    clearLastDownload();
     for (const img of images) URL.revokeObjectURL(img.url);
     images = [];
     slideCount = 0;
@@ -454,8 +493,18 @@ export function createUniversalConverter(container: HTMLElement): WorkshopToolHa
       } else if (mode === 'doc') {
         const { default: html2canvas } = await import('html2canvas');
         const dims = pageSize === 'LETTER' ? PAGE_DIMS.LETTER : PAGE_DIMS.A4;
-        const canvas = await html2canvas(paperEl, { scale: 2, backgroundColor: '#FFFFFF' });
-        const pagePxH = Math.floor((canvas.width * dims.h) / dims.w);
+        const estHeight = Math.max(paperEl.scrollHeight, paperEl.offsetHeight, 1);
+        const safeScale = Math.min(2, Math.max(0.5, MAX_CANVAS_HEIGHT / estHeight));
+        const canvas = await html2canvas(paperEl, {
+          scale: safeScale,
+          backgroundColor: '#FFFFFF',
+          logging: false,
+          useCORS: true,
+        });
+        if (canvas.width <= 0 || canvas.height <= 0) {
+          throw new Error('Rendered document canvas is empty (height exceeded browser limit).');
+        }
+        const pagePxH = Math.max(1, Math.floor((canvas.width * dims.h) / dims.w));
         const totalSlices = Math.max(1, Math.ceil(canvas.height / pagePxH));
 
         for (let s = 0; s < totalSlices; s++) {
@@ -465,11 +514,10 @@ export function createUniversalConverter(container: HTMLElement): WorkshopToolHa
           slice.width = canvas.width;
           slice.height = sh;
           const ctx = slice.getContext('2d');
-          if (ctx) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, slice.width, slice.height);
-            ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
-          }
+          if (!ctx) throw new Error('Failed to create PDF slice canvas.');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, slice.width, slice.height);
+          ctx.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, canvas.width, sh);
           const img = await pdfDoc.embedPng(slice.toDataURL('image/png'));
           const page = pdfDoc.addPage([dims.w, dims.h]);
           const drawH = (sh / canvas.width) * dims.w;
@@ -478,8 +526,13 @@ export function createUniversalConverter(container: HTMLElement): WorkshopToolHa
       }
 
       const outBytes = await pdfDoc.save();
-      downloadBlob(`${outputBaseName}.pdf`, outBytes);
-      setNote(`Exported ${outputBaseName}.pdf locally.`);
+      const filename = `${outputBaseName}.pdf`;
+      clearLastDownload();
+      const url = createPdfBlobUrl(outBytes);
+      lastDownloadUrl = url;
+      triggerDownloadUrl(filename, url);
+      const kb = (outBytes.byteLength / 1024).toFixed(1);
+      setNote(`Exported ${filename} (${kb} KB) locally.`, { filename, url });
     } catch (err) {
       setNote(`Export failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
