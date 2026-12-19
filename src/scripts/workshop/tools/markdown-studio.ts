@@ -57,6 +57,7 @@ export function createMarkdownStudio(container: HTMLElement): WorkshopToolHandle
   root.className = 'ws-frame ws-md';
 
   let legendOpen = true;
+  let mobilePane: 'editor' | 'preview' | 'syntax' = 'editor';
   let savedMd = DEFAULT_MD;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -65,7 +66,15 @@ export function createMarkdownStudio(container: HTMLElement): WorkshopToolHandle
     // Ignore storage errors in private browsing
   }
 
+  root.dataset.mobilePane = mobilePane;
+
   root.innerHTML = `
+    <div class="ws-md-mobile-tabs" role="tablist" aria-label="Markdown Studio view">
+      <button type="button" class="ws-md-mobile-tab" role="tab" data-md-mobile-tab="editor" aria-selected="true">Editor</button>
+      <button type="button" class="ws-md-mobile-tab" role="tab" data-md-mobile-tab="preview" aria-selected="false">Preview</button>
+      <button type="button" class="ws-md-mobile-tab" role="tab" data-md-mobile-tab="syntax" aria-selected="false">Syntax</button>
+    </div>
+
     <aside class="ws-md-legend" data-md-legend>
       <div class="ws-pane-bar">
         <span class="ws-pane-label">Syntax</span>
@@ -106,6 +115,24 @@ export function createMarkdownStudio(container: HTMLElement): WorkshopToolHandle
   const statsEl = root.querySelector<HTMLElement>('[data-md-stats]')!;
   const previewEl = root.querySelector<HTMLElement>('[data-md-preview]')!;
 
+  const mobileTabBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-md-mobile-tab]'));
+
+  const syncMobilePane = (next: 'editor' | 'preview' | 'syntax') => {
+    mobilePane = next;
+    root.dataset.mobilePane = next;
+    for (const btn of mobileTabBtns) {
+      const selected = btn.dataset.mdMobileTab === next;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+    }
+  };
+
+  for (const btn of mobileTabBtns) {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.mdMobileTab as 'editor' | 'preview' | 'syntax' | undefined;
+      if (next) syncMobilePane(next);
+    });
+  }
+
   textarea.value = savedMd;
 
   const insertAtCursor = (snippet: string) => {
@@ -117,6 +144,9 @@ export function createMarkdownStudio(container: HTMLElement): WorkshopToolHandle
     const nextPos = start + snippet.length;
     textarea.selectionStart = nextPos;
     textarea.selectionEnd = nextPos;
+    if (window.matchMedia('(max-width: 768px)').matches) {
+      syncMobilePane('editor');
+    }
     textarea.focus();
     render();
   };

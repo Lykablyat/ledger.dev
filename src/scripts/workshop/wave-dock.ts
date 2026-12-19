@@ -165,8 +165,8 @@ void main() {
   float countF = float(count);
 
   // Dynamic N-item responsive scaling (byte-identical to hitTestDock in TS)
-  // Scaled for 124px canvas height so peak magnification + click-hop keeps >10px top clearance.
-  float dock_scale = min(1.0, aspect / max(countF * 0.58, 2.2));
+  // Desktop aspect (~5.8) clamps to 1.0; mobile narrow screens (360-430px) fit cleanly without clipping.
+  float dock_scale = min(1.0, aspect / max(countF * 0.52, 2.2));
   float mx = (u_mouse.x - 0.5) * aspect;
   float hover = u_mouse.z;
   float click_hop = sin(clamp(u_mouse.w, 0.0, 1.0) * PI);
@@ -385,7 +385,7 @@ export function hitTestDock(
   const py = uvY - 0.5;
   const mx = (mouseUvX - 0.5) * aspect;
 
-  const dockScale = Math.min(1.0, aspect / Math.max(n * 0.58, 2.2));
+  const dockScale = Math.min(1.0, aspect / Math.max(n * 0.52, 2.2));
   const baseSz = 0.33 * dockScale;
   const gap = 0.086 * dockScale;
   const baseSpan = baseSz + gap;
@@ -508,7 +508,7 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
     ctx2d.clearRect(0, 0, w, h);
 
     const effHover = reducedMotionQuery.matches ? 0 : hover;
-    const dockScale = Math.min(1.0, aspect / Math.max(count * 0.58, 2.2));
+    const dockScale = Math.min(1.0, aspect / Math.max(count * 0.52, 2.2));
     const baseSz = 0.33 * dockScale;
     const gap = 0.086 * dockScale;
     const baseSpan = baseSz + gap;
@@ -676,25 +676,39 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
     }
   };
 
-  const updatePointer = (clientX: number, clientY: number) => {
+  let isScrubbing = false;
+  let scrubPointerId = -1;
+  let lastScrubIdx: number | null = null;
+
+  const updatePointer = (clientX: number, clientY: number, useTargetX = false): number | null => {
     const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+    if (rect.width <= 0 || rect.height <= 0) return null;
     const uvX = clamp((clientX - rect.left) / rect.width, 0, 1);
     const uvY = clamp((clientY - rect.top) / rect.height, 0, 1);
     hovered = true;
     targetUvX = uvX;
     targetUvY = uvY;
-    const effHover = reducedMotionQuery.matches ? 0 : hover;
-    const effMouseX = reducedMotionQuery.matches ? 0.5 : mouseUvX;
+    const effHover = reducedMotionQuery.matches ? 0 : Math.max(hover, useTargetX ? 0.85 : 0);
+    const effMouseX = reducedMotionQuery.matches ? 0.5 : useTargetX ? uvX : mouseUvX;
     const idx = hitTestDock(uvX, uvY, rect.width, rect.height, effMouseX, effHover, count);
     setHovered(idx);
+    return idx;
   };
 
   const handlePointerMove = (e: PointerEvent) => {
-    updatePointer(e.clientX, e.clientY);
+    if (isScrubbing && e.pointerId === scrubPointerId) {
+      const idx = updatePointer(e.clientX, e.clientY, true);
+      if (idx !== null) {
+        lastScrubIdx = idx;
+      }
+      return;
+    }
+    if (e.pointerType !== 'mouse') return;
+    updatePointer(e.clientX, e.clientY, false);
   };
 
   const handlePointerLeave = () => {
+    if (isScrubbing) return;
     hovered = false;
     setHovered(null);
   };
@@ -702,6 +716,20 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
   const handlePointerDown = (e: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
+
+    if (e.pointerType !== 'mouse') {
+      isScrubbing = true;
+      scrubPointerId = e.pointerId;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors
+      }
+      const idx = updatePointer(e.clientX, e.clientY, true);
+      lastScrubIdx = idx;
+      return;
+    }
+
     const uvX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
     const uvY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
     hovered = true;
@@ -720,10 +748,44 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
   };
 
   const handlePointerUp = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse') {
-      hovered = false;
-      setHovered(null);
+    if (e.pointerType === 'mouse') return;
+    if (isScrubbing && e.pointerId === scrubPointerId) {
+      const rect = canvas.getBoundingClientRect();
+      let idx = lastScrubIdx;
+      if (rect.width > 0 && rect.height > 0) {
+        const uvX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const uvY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+        const hit = hitTestDock(uvX, uvY, rect.width, rect.height, uvX, reducedMotionQuery.matches ? 0 : 0.85, count);
+        if (hit !== null) idx = hit;
+      }
+      if (idx !== null) {
+        clickedIdx = idx;
+        clickPulse = reducedMotionQuery.matches ? 0 : 1.0;
+        selectedIdx = idx;
+        onSelect(idx);
+        if (reducedMotionQuery.matches) renderFrame();
+      }
+      isScrubbing = false;
+      scrubPointerId = -1;
+      lastScrubIdx = null;
+      try {
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore release errors
+      }
     }
+    hovered = false;
+    setHovered(null);
+  };
+
+  const handlePointerCancel = () => {
+    isScrubbing = false;
+    scrubPointerId = -1;
+    lastScrubIdx = null;
+    hovered = false;
+    setHovered(null);
   };
 
   const handleKeyDown = (e: KeyboardEvent) => {
@@ -774,7 +836,7 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
   canvas.addEventListener('pointerleave', handlePointerLeave);
   canvas.addEventListener('pointerdown', handlePointerDown);
   canvas.addEventListener('pointerup', handlePointerUp);
-  canvas.addEventListener('pointercancel', handlePointerLeave);
+  canvas.addEventListener('pointercancel', handlePointerCancel);
   canvas.addEventListener('keydown', handleKeyDown);
   reducedMotionQuery.addEventListener('change', handleReducedChange);
 
@@ -805,7 +867,7 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
       canvas.removeEventListener('pointerleave', handlePointerLeave);
       canvas.removeEventListener('pointerdown', handlePointerDown);
       canvas.removeEventListener('pointerup', handlePointerUp);
-      canvas.removeEventListener('pointercancel', handlePointerLeave);
+      canvas.removeEventListener('pointercancel', handlePointerCancel);
       canvas.removeEventListener('keydown', handleKeyDown);
       reducedMotionQuery.removeEventListener('change', handleReducedChange);
     },

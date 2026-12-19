@@ -234,6 +234,7 @@ export function initCommandPalette(): void {
   const list = document.querySelector<HTMLUListElement>('[data-cmd-list]');
   const emptyEl = document.querySelector<HTMLElement>('[data-cmd-empty]');
   const closeBtn = document.querySelector<HTMLButtonElement>('[data-cmd-close]');
+  const openTriggers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cmd-open]'));
 
   if (!dialog || !input || !list || !emptyEl) return;
 
@@ -403,6 +404,12 @@ export function initCommandPalette(): void {
   if (closeBtn) {
     closeBtn.addEventListener('click', () => {
       void closeTopLayer(dialog);
+    });
+  }
+
+  for (const trigger of openTriggers) {
+    trigger.addEventListener('click', () => {
+      openPalette();
     });
   }
 

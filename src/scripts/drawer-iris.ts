@@ -421,20 +421,52 @@ export function createDrawerIrisController(): DrawerIrisController {
     kickLoop();
   };
 
-  canvas.addEventListener('pointerenter', (e) => moveAperture(e.clientX, e.clientY));
-  canvas.addEventListener('pointermove', (e) => moveAperture(e.clientX, e.clientY));
+  let activeTouchPointerId = -1;
+
+  const isToggleTarget = (target: EventTarget | null) =>
+    target instanceof Element && Boolean(target.closest('[data-drawer-iris-toggle]'));
+
+  canvas.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'mouse') {
+      moveAperture(e.clientX, e.clientY);
+    }
+  });
   canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    if (isToggleTarget(e.target)) return;
+    activeTouchPointerId = e.pointerId;
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic pointer capture failures
+    }
     moveAperture(e.clientX, e.clientY);
   });
-  canvas.addEventListener('pointerleave', restAperture);
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' && activeTouchPointerId !== e.pointerId) return;
+    moveAperture(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') restAperture();
+  });
   canvas.addEventListener('pointerup', (e) => {
-    if (canvas.hasPointerCapture(e.pointerId)) {
-      canvas.releasePointerCapture(e.pointerId);
+    if (activeTouchPointerId === e.pointerId) {
+      activeTouchPointerId = -1;
+    }
+    try {
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release errors
     }
     if (e.pointerType !== 'mouse') restAperture();
   });
-  canvas.addEventListener('pointercancel', restAperture);
+  canvas.addEventListener('pointercancel', (e) => {
+    if (activeTouchPointerId === e.pointerId) {
+      activeTouchPointerId = -1;
+    }
+    restAperture();
+  });
 
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {

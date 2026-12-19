@@ -305,9 +305,9 @@ export function initHeroGraticule(): void {
     return;
   }
 
-  const updateTargetFromEvent = (event: PointerEvent) => {
-    targetX = event.clientX;
-    targetY = event.clientY;
+  const updateTarget = (clientX: number, clientY: number, ignorePlate = false) => {
+    targetX = clientX;
+    targetY = clientY;
 
     if (!pointerInside) {
       curX = targetX;
@@ -315,17 +315,38 @@ export function initHeroGraticule(): void {
       pointerInside = true;
     }
 
-    targetStrength = overPlate ? 0 : 1;
+    targetStrength = !ignorePlate && overPlate ? 0 : 1;
     ensureLoop();
   };
 
-  window.addEventListener('pointermove', updateTargetFromEvent, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => {
+  const updateTargetFromEvent = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return;
+    updateTarget(event.clientX, event.clientY, false);
+  };
+
+  const updateTargetFromTouch = (event: TouchEvent) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    updateTarget(touch.clientX, touch.clientY, true);
+  };
+
+  const releaseTarget = () => {
     pointerInside = false;
     overPlate = false;
     targetStrength = 0;
     ensureLoop();
-  });
+  };
+
+  window.addEventListener('pointermove', updateTargetFromEvent, { passive: true });
+  window.addEventListener('touchstart', updateTargetFromTouch, { passive: true });
+  window.addEventListener('touchmove', updateTargetFromTouch, { passive: true });
+  window.addEventListener('touchend', (event) => {
+    if (event.touches.length === 0) {
+      releaseTarget();
+    }
+  }, { passive: true });
+  window.addEventListener('touchcancel', releaseTarget, { passive: true });
+  document.documentElement.addEventListener('pointerleave', releaseTarget);
 
   if (plate) {
     plate.addEventListener('pointerenter', () => {

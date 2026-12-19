@@ -2545,4 +2545,543 @@
     border: 2px solid CanvasText;
   }
 }
+
+/* Mobile-only controls hidden strictly on desktop */
+.ws-md-mobile-tabs {
+  display: none;
+}
+
+.cmd-mobile-trigger {
+  display: none;
+}
+
+/* Safe-area insets (evaluates to 0px on desktop browsers without notches/gesture bars) */
+.workshop-shell {
+  padding-top: max(clamp(1rem, 2.5vh, 1.5rem), env(safe-area-inset-top));
+  padding-bottom: max(clamp(0.65rem, 1.5vh, 1rem), env(safe-area-inset-bottom));
+}
+
+.drawer-header {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+}
+
+.drawer-footer {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* ==========================================================================
+   TOUCH & COARSE POINTER ENHANCEMENTS
+   ========================================================================== */
+@media (hover: none), (pointer: coarse) {
+  .calling-card {
+    touch-action: pan-y;
+  }
+
+  .drawer-schematic {
+    touch-action: none;
+  }
+
+  .calling-card-copy {
+    min-height: 32px;
+    padding: 0 0.65rem;
+  }
+
+  .archive-row-title {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   TABLET & MOBILE (<= 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .hero-inner {
+    padding-block: max(3.25rem, calc(env(safe-area-inset-top) + 2rem)) 3.5rem;
+    gap: clamp(2rem, 5vw, 3rem);
+  }
+
+  .hero-plate-wrap {
+    max-width: 400px;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    justify-self: start;
+  }
+
+  .drawer-schematic {
+    touch-action: none;
+  }
+
+  .workshop-shell {
+    width: min(100% - 2rem, var(--container-max));
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+
+  .workshop-dock-canvas {
+    width: min(100%, 680px);
+  }
+}
+
+/* ==========================================================================
+   MOBILE (<= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Hero: clean single-column stack with fluid typography */
+  .hero {
+    min-height: 100svh;
+    align-items: center;
+  }
+
+  .hero-inner {
+    width: min(100% - 2rem, var(--container-max));
+    padding-block: max(2.75rem, calc(env(safe-area-inset-top) + 1.5rem)) 4.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2.15rem, 11vw, 3.25rem);
+    line-height: 0.96;
+  }
+
+  .hero-alias-row {
+    font-size: clamp(0.68em, 0.72em, 0.74em);
+  }
+
+  .hero-actions {
+    margin-top: 1.5rem;
+  }
+
+  .hero-plate-wrap {
+    width: 100%;
+    max-width: 390px;
+    aspect-ratio: 5 / 3;
+    justify-self: stretch;
+  }
+
+  .hero-plate-canvas {
+    inset: -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 28px);
+  }
+
+  .calling-card {
+    padding: clamp(0.9rem, 3.5vw, 1.25rem);
+  }
+
+  .calling-card-head {
+    padding-right: 0.85rem;
+    padding-bottom: 0.55rem;
+  }
+
+  .calling-card-name {
+    font-size: clamp(1.18rem, 5vw, 1.4rem);
+  }
+
+  .calling-card-row {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 0.5rem;
+    font-size: clamp(0.66rem, 2.9vw, 0.75rem);
+  }
+
+  .calling-card-email-cell {
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .calling-card-link {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Stacking Cards: comfortable padding, readable line lengths, zero overlap */
+  .pillars-section,
+  .archive-section {
+    padding-block: 3.25rem;
+  }
+
+  .pillars-stack {
+    gap: 1.25rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .pillar-card {
+    position: relative;
+    top: auto;
+    padding: 1.25rem;
+    transform: none !important;
+  }
+
+  .pillar-card::after {
+    display: none;
+  }
+
+  .pillar-grid {
+    grid-template-columns: 1fr;
+    gap: 1.15rem;
+  }
+
+  .pillar-desc {
+    max-width: 100%;
+    font-size: 0.94rem;
+    line-height: 1.55;
+    margin: 0.65rem 0 0.95rem;
+  }
+
+  /* Project Archive: stacked title + tagline, scrollable filters */
+  .archive-controls {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .archive-tablist-scroll {
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .archive-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 1.1rem 0.5rem;
+  }
+
+  .archive-row-title {
+    white-space: normal;
+  }
+
+  .archive-row-tagline {
+    text-align: left;
+    font-size: 0.74rem;
+  }
+
+  /* Project Detail Drawer: full-viewport slide-over with safe-area padding */
+  .project-drawer {
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-left: 0;
+  }
+
+  .drawer-header {
+    flex-shrink: 0;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem 0.9rem;
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    align-items: center;
+  }
+
+  .drawer-body {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    gap: 1.1rem;
+  }
+
+  .drawer-schematic {
+    flex-shrink: 0;
+    width: 100%;
+    touch-action: none;
+  }
+
+  .drawer-specs {
+    flex-shrink: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .drawer-footer {
+    flex-shrink: 0;
+    padding: 0.85rem 1rem max(0.85rem, env(safe-area-inset-bottom));
+    padding-right: max(1rem, env(safe-area-inset-right));
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+
+  /* Workshop Wipe Handle: clear 44x44+ tap target above gesture bar */
+  .workshop-edge-handle {
+    top: auto;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    transform: none;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.55rem 0.85rem;
+  }
+
+  .workshop-edge-handle--open {
+    right: max(0.75rem, env(safe-area-inset-right));
+    border-right: 1px solid var(--border-strong);
+    border-radius: 4px;
+  }
+
+  .workshop-edge-handle--close {
+    display: none;
+  }
+
+  /* Command Palette mobile trigger (bottom-left pill) */
+  .cmd-mobile-trigger {
+    position: fixed;
+    left: max(0.75rem, env(safe-area-inset-left));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 80;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: rgba(21, 24, 28, 0.94);
+    backdrop-filter: blur(8px);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition:
+      color var(--dur-micro) var(--ease-enter),
+      border-color var(--dur-micro) var(--ease-enter),
+      background-color var(--dur-micro) var(--ease-enter);
+  }
+
+  .cmd-mobile-trigger:hover,
+  .cmd-mobile-trigger:focus-visible {
+    color: var(--text-primary);
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+  }
+
+  /* Command Palette modal: fits 94vw cleanly above virtual keyboard */
+  .cmd-palette {
+    width: 94vw;
+    max-width: 94vw;
+    margin: max(0.75rem, env(safe-area-inset-top)) auto auto;
+    max-height: min(460px, 60dvh);
+  }
+
+  .cmd-search-bar {
+    padding: 10px 12px;
+  }
+
+  .cmd-input {
+    font-size: 16px;
+  }
+
+  .cmd-esc-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+  }
+
+  .cmd-option {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .cmd-hints {
+    display: none;
+  }
+
+  /* Workshop Shell locked to 100dvh with bottom Wave Dock */
+  .workshop-shell {
+    width: 100%;
+    height: 100dvh;
+    padding-top: max(0.65rem, env(safe-area-inset-top));
+    padding-right: max(0.65rem, env(safe-area-inset-right));
+    padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+    padding-left: max(0.65rem, env(safe-area-inset-left));
+    gap: 0.45rem;
+  }
+
+  .workshop-stage {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .workshop-dock-zone {
+    flex-shrink: 0;
+    padding-bottom: 0;
+    gap: 0.2rem;
+  }
+
+  .workshop-dock-canvas {
+    width: 100%;
+    height: 96px;
+    margin-top: -12px;
+  }
+
+  /* Workshop shared controls: 44px touch targets */
+  .ws-frame {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ws-toolbar {
+    padding: 0.6rem 0.65rem;
+    gap: 0.5rem;
+  }
+
+  .ws-pane-bar {
+    flex-wrap: wrap;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .ws-btn,
+  .ws-btn-sm,
+  .ws-icon-btn,
+  .ws-tab {
+    min-height: 44px;
+  }
+
+  .ws-icon-btn {
+    min-width: 44px;
+  }
+
+  .ws-input,
+  .ws-select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .ws-input--sm,
+  .ws-input--num {
+    width: 100%;
+  }
+
+  .ws-textarea {
+    font-size: 16px;
+  }
+
+  .ws-split-2,
+  .ws-qr {
+    grid-template-columns: 1fr;
+  }
+
+  .ws-qr-left {
+    border-right: 0;
+    border-bottom: 1px solid #2A313C;
+  }
+
+  .ws-pdf-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0.65rem;
+    gap: 0.5rem;
+  }
+
+  .ws-img-row {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 0.5rem 0.65rem;
+  }
+
+  .ws-img-row > :last-child {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .ws-conv-paper {
+    padding: 1.15rem 1rem;
+  }
+
+  .ws-conv-slide {
+    padding: 1.1rem 1rem;
+  }
+
+  /* Markdown Studio: 3-pane desktop -> mobile segmented toggle */
+  .ws-md,
+  .ws-md[data-legend="closed"] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .ws-md-mobile-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    flex-shrink: 0;
+    border-bottom: 1px solid #2A313C;
+    background: #161B22;
+  }
+
+  .ws-md-mobile-tab {
+    min-height: 44px;
+    border: 0;
+    border-right: 1px solid #2A313C;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .ws-md-mobile-tab:last-child {
+    border-right: 0;
+  }
+
+  .ws-md-mobile-tab[aria-selected="true"] {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: #0E1116;
+  }
+
+  .ws-md .ws-md-legend,
+  .ws-md .ws-md-editor-pane,
+  .ws-md .ws-md-preview-pane {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  .ws-md[data-mobile-pane="editor"] .ws-md-editor-pane {
+    display: flex;
+  }
+
+  .ws-md[data-mobile-pane="preview"] .ws-md-preview-pane {
+    display: flex;
+  }
+
+  .ws-md[data-mobile-pane="syntax"] .ws-md-legend {
+    display: flex !important;
+  }
+
+  .ws-md [data-md-toggle-legend],
+  .ws-md [data-md-reopen-legend] {
+    display: none !important;
+  }
+
+  .ws-md-cheat-btn {
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .ws-md-textarea {
+    min-height: 220px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 400px) {
+  .drawer-specs {
+    grid-template-columns: 1fr;
+  }
+}
 }

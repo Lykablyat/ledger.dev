@@ -279,6 +279,7 @@ export function initHeroTiltCard(): void {
   initCopyEmailButton(wrap);
 
   const finePointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+  const coarsePointerQuery = window.matchMedia('(hover: none), (pointer: coarse)');
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let gl: WebGL2RenderingContext | null = null;
@@ -308,6 +309,9 @@ export function initHeroTiltCard(): void {
   let lastNow = 0;
   let inView = true;
   let isHovered = false;
+  let isTouching = false;
+  let touchPointerId = -1;
+  let idlePhase = 0;
   let focusLocked = false;
   let lastPointerX = 0;
   let lastPointerY = 0;
@@ -456,6 +460,22 @@ export function initHeroTiltCard(): void {
     const dt = lastNow ? clamp((now - lastNow) / 1000, 0.001, 0.033) : 0.016;
     lastNow = now;
 
+    // Subtle low-amplitude idle breathing tilt on coarse-pointer (touch) devices only
+    const coarseIdleActive =
+      coarsePointerQuery.matches &&
+      !finePointerQuery.matches &&
+      !isTouching &&
+      !focusLocked &&
+      !reducedMotionQuery.matches;
+
+    if (coarseIdleActive) {
+      idlePhase = (idlePhase + dt * 0.16) % 1.0;
+      const tau = Math.PI * 2;
+      targetYaw = Math.sin(idlePhase * tau) * 0.042;
+      targetPitch = Math.cos(idlePhase * tau * 0.72) * 0.028;
+      targetHover = 0.25 + 0.12 * Math.sin(idlePhase * tau);
+    }
+
     // Damped harmonic spring ODE (k = 240, c = 20)
     const k = 240;
     const c = 20;
@@ -467,13 +487,15 @@ export function initHeroTiltCard(): void {
     hover += (targetHover - hover) * clamp(dt * 12, 0, 1);
 
     // Integrated phase for subtle oscilloscope sweep
-    const omega = isHovered ? 0.34 : 0.06;
+    const omega = isHovered || isTouching ? 0.34 : 0.06;
     phase = (phase + dt * omega) % 1.0;
 
     drawFrame();
 
     const settled =
       !isHovered &&
+      !isTouching &&
+      !coarseIdleActive &&
       Math.abs(targetYaw - yaw) < 0.0006 &&
       Math.abs(targetPitch - pitch) < 0.0006 &&
       Math.abs(vYaw) < 0.0006 &&
@@ -506,10 +528,11 @@ export function initHeroTiltCard(): void {
   };
 
   const recomputeTilt = () => {
-    if (!finePointerQuery.matches || reducedMotionQuery.matches || focusLocked || !isHovered) {
+    const active = (finePointerQuery.matches && isHovered) || isTouching;
+    if (reducedMotionQuery.matches || focusLocked || !active) {
       targetYaw = 0;
       targetPitch = 0;
-      targetHover = isHovered ? 1 : 0;
+      targetHover = isHovered || isTouching ? 1 : 0;
       return;
     }
 
@@ -518,32 +541,59 @@ export function initHeroTiltCard(): void {
     const nx = clamp(((lastPointerX - rect.left) / rect.width) * 2 - 1, -1, 1);
     const ny = clamp(((lastPointerY - rect.top) / rect.height) * 2 - 1, -1, 1);
     // Soften tilt while hovering links/buttons so click targets stay steady
-    const dampen = interactiveHovered ? 0.32 : 1.0;
+    const dampen = interactiveHovered ? 0.32 : isTouching ? 0.78 : 1.0;
     targetYaw = nx * 0.22 * dampen;
     targetPitch = ny * 0.16 * dampen;
     targetHover = 1;
   };
 
-  const onPointerMove = (e: PointerEvent) => {
-    if (!finePointerQuery.matches || e.pointerType !== 'mouse') return;
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') return;
+    isTouching = true;
+    touchPointerId = e.pointerId;
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
-    isHovered = true;
     const target = e.target as HTMLElement | null;
     interactiveHovered = Boolean(target?.closest('a, button'));
     recomputeTilt();
     kickLoop();
   };
 
-  const onPointerLeave = () => {
+  const onPointerMove = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') {
+      if (!finePointerQuery.matches) return;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      isHovered = true;
+      const target = e.target as HTMLElement | null;
+      interactiveHovered = Boolean(target?.closest('a, button'));
+      recomputeTilt();
+      kickLoop();
+      return;
+    }
+
+    if (isTouching && e.pointerId === touchPointerId) {
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+      recomputeTilt();
+      kickLoop();
+    }
+  };
+
+  const onPointerLeave = (e?: PointerEvent) => {
+    if (e && e.pointerType !== 'mouse' && e.pointerId !== touchPointerId) return;
     isHovered = false;
+    isTouching = false;
+    touchPointerId = -1;
     interactiveHovered = false;
     recomputeTilt();
     kickLoop();
   };
 
+  wrap.addEventListener('pointerdown', onPointerDown);
   wrap.addEventListener('pointerenter', onPointerMove);
   wrap.addEventListener('pointermove', onPointerMove);
+  wrap.addEventListener('pointerup', onPointerLeave);
   wrap.addEventListener('pointerleave', onPointerLeave);
   wrap.addEventListener('pointercancel', onPointerLeave);
 
@@ -616,6 +666,10 @@ export function initHeroTiltCard(): void {
 
   reducedMotionQuery.addEventListener('change', handleMotionChange);
   finePointerQuery.addEventListener('change', handleMotionChange);
+  coarsePointerQuery.addEventListener('change', handleMotionChange);
 
   renderStatic();
+  if (coarsePointerQuery.matches && !finePointerQuery.matches && !reducedMotionQuery.matches) {
+    kickLoop();
+  }
 }
