@@ -28,6 +28,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
 </BaseLayout>
 
 <script>
+  import { initHeroGraticule } from '../scripts/hero-graticule';
   import { initHeroScroll } from '../scripts/hero-scroll';
   import { initHeroTiltCard } from '../scripts/hero-tilt-card';
   import { initPillarsStack } from '../scripts/pillars-stack';
@@ -35,6 +36,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   import { initLabWipe } from '../scripts/lab-wipe';
   import { initLabController } from '../scripts/lab/lab-controller';
 
+  initHeroGraticule();
   initHeroScroll();
   initHeroTiltCard();
   initPillarsStack();
