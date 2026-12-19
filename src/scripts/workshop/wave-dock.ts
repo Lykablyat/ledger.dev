@@ -165,15 +165,16 @@ void main() {
   float countF = float(count);
 
   // Dynamic N-item responsive scaling (byte-identical to hitTestDock in TS)
-  float dock_scale = min(1.0, aspect / max(countF * 0.78, 2.2));
+  // Scaled for 124px canvas height so peak magnification + click-hop keeps >10px top clearance.
+  float dock_scale = min(1.0, aspect / max(countF * 0.58, 2.2));
   float mx = (u_mouse.x - 0.5) * aspect;
   float hover = u_mouse.z;
   float click_hop = sin(clamp(u_mouse.w, 0.0, 1.0) * PI);
 
-  float base_sz = 0.44 * dock_scale;
-  float gap = 0.115 * dock_scale;
+  float base_sz = 0.33 * dock_scale;
+  float gap = 0.086 * dock_scale;
   float base_span = base_sz + gap;
-  float sigma = max(0.78 * dock_scale, 0.001);
+  float sigma = max(0.58 * dock_scale, 0.001);
 
   float scales[12];
   float total_w = 0.0;
@@ -200,13 +201,13 @@ void main() {
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
-  float tray_cy = 0.14;
-  vec2 tray_half = vec2(total_w * 0.5 + 0.19 * dock_scale, 0.285 * dock_scale);
-  float tray_r = 0.20 * dock_scale;
+  float tray_cy = 0.175;
+  vec2 tray_half = vec2(total_w * 0.5 + 0.14 * dock_scale, 0.215 * dock_scale);
+  float tray_r = 0.15 * dock_scale;
   float d_tray = sd_round_box(p - vec2(0.0, tray_cy), tray_half, tray_r);
 
   // 1. Soft analytical shadow beneath the matte slate dock tray
-  float d_tray_sh = sd_round_box(p - vec2(0.0, tray_cy + 0.055), tray_half, tray_r);
+  float d_tray_sh = sd_round_box(p - vec2(0.0, tray_cy + 0.042), tray_half, tray_r);
   float tray_sh = exp(-max(d_tray_sh, 0.0) * 14.0) * 0.52;
   alpha = max(alpha, tray_sh * 0.85);
   col = mix(col, vec3(0.01, 0.015, 0.025), tray_sh * 0.85);
@@ -239,9 +240,9 @@ void main() {
     float sz = base_sz * sc;
     float half_s = sz * 0.5;
     float cx = x_cursor + half_s;
-    float hop = (i == hop_target) ? (click_hop * 0.16 * dock_scale) : 0.0;
-    float lift = (sc - 1.0) * 0.17 * dock_scale + hop;
-    float cy = tray_cy + 0.175 * dock_scale - half_s - lift;
+    float hop = (i == hop_target) ? (click_hop * 0.12 * dock_scale) : 0.0;
+    float lift = (sc - 1.0) * 0.13 * dock_scale + hop;
+    float cy = tray_cy + 0.13 * dock_scale - half_s - lift;
     bool is_sel = (i == u_selected);
     bool is_mag = (i == best_idx && hover > 0.15);
 
@@ -308,9 +309,9 @@ void main() {
       float dot_a = is_sel ? 1.0 : smoothstep(1.22, 1.46, sc) * 0.85;
       float pill_w = (is_sel ? 0.072 : 0.026) * dock_scale;
       float d_dot = sd_round_box(
-        p - vec2(cx, tray_cy + 0.232 * dock_scale),
-        vec2(pill_w, 0.023 * dock_scale),
-        0.02 * dock_scale
+        p - vec2(cx, tray_cy + 0.174 * dock_scale),
+        vec2(pill_w, 0.017 * dock_scale),
+        0.015 * dock_scale
       );
       float dot_m = smoothstep(px, -px, d_dot);
       vec3 dot_col = is_sel ? mix(AMBER, vec3(1.0), 0.14) : AMBER;
@@ -384,11 +385,11 @@ export function hitTestDock(
   const py = uvY - 0.5;
   const mx = (mouseUvX - 0.5) * aspect;
 
-  const dockScale = Math.min(1.0, aspect / Math.max(n * 0.78, 2.2));
-  const baseSz = 0.44 * dockScale;
-  const gap = 0.115 * dockScale;
+  const dockScale = Math.min(1.0, aspect / Math.max(n * 0.58, 2.2));
+  const baseSz = 0.33 * dockScale;
+  const gap = 0.086 * dockScale;
   const baseSpan = baseSz + gap;
-  const sigma = Math.max(0.78 * dockScale, 0.001);
+  const sigma = Math.max(0.58 * dockScale, 0.001);
 
   const scales = new Float32Array(n);
   let totalW = 0;
@@ -401,20 +402,20 @@ export function hitTestDock(
   }
   totalW += gap * Math.max(n - 1, 0);
 
-  const trayCy = 0.14;
+  const trayCy = 0.175;
   let xCursor = -totalW * 0.5;
   for (let i = 0; i < n; i += 1) {
     const sc = scales[i];
     const sz = baseSz * sc;
     const halfS = sz * 0.5;
     const cx = xCursor + halfS;
-    const lift = (sc - 1.0) * 0.17 * dockScale;
-    const cy = trayCy + 0.175 * dockScale - halfS - lift;
+    const lift = (sc - 1.0) * 0.13 * dockScale;
+    const cy = trayCy + 0.13 * dockScale - halfS - lift;
 
     if (
       Math.abs(px - cx) <= halfS + gap * 0.48 &&
-      py >= cy - halfS - 0.08 &&
-      py <= trayCy + 0.3 * dockScale
+      py >= cy - halfS - 0.06 &&
+      py <= trayCy + 0.23 * dockScale
     ) {
       return i;
     }
@@ -507,11 +508,11 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
     ctx2d.clearRect(0, 0, w, h);
 
     const effHover = reducedMotionQuery.matches ? 0 : hover;
-    const dockScale = Math.min(1.0, aspect / Math.max(count * 0.78, 2.2));
-    const baseSz = 0.44 * dockScale;
-    const gap = 0.115 * dockScale;
+    const dockScale = Math.min(1.0, aspect / Math.max(count * 0.58, 2.2));
+    const baseSz = 0.33 * dockScale;
+    const gap = 0.086 * dockScale;
     const baseSpan = baseSz + gap;
-    const sigma = Math.max(0.78 * dockScale, 0.001);
+    const sigma = Math.max(0.58 * dockScale, 0.001);
     const mx = (mouseUvX - 0.5) * aspect;
 
     const scales: number[] = [];
@@ -525,20 +526,20 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
     }
     totalW += gap * Math.max(count - 1, 0);
 
-    const trayCy = 0.14;
+    const trayCy = 0.175;
     const toX = (lx: number) => (lx / aspect + 0.5) * w;
     const toY = (ly: number) => (ly + 0.5) * h;
 
-    const trayW = (totalW + 0.38 * dockScale) * h;
-    const trayH = 0.57 * dockScale * h;
+    const trayW = (totalW + 0.28 * dockScale) * h;
+    const trayH = 0.43 * dockScale * h;
     const trayX = w * 0.5 - trayW * 0.5;
     const trayY = toY(trayCy) - trayH * 0.5;
 
     ctx2d.fillStyle = 'rgba(20, 24, 30, 0.94)';
     ctx2d.strokeStyle = 'rgba(64, 73, 87, 0.85)';
-    ctx2d.lineWidth = Math.max(1, h * 0.014);
+    ctx2d.lineWidth = Math.max(1, h * 0.011);
     ctx2d.beginPath();
-    ctx2d.roundRect(trayX, trayY, trayW, trayH, Math.min(trayH * 0.36, 18 * (h / 92)));
+    ctx2d.roundRect(trayX, trayY, trayW, trayH, Math.min(trayH * 0.36, 18 * (h / 124)));
     ctx2d.fill();
     ctx2d.stroke();
 
@@ -548,9 +549,9 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
       const sz = baseSz * sc;
       const halfS = sz * 0.5;
       const cx = xCursor + halfS;
-      const hop = i === clickedIdx ? Math.sin(clamp(clickPulse, 0, 1) * PI) * 0.16 * dockScale : 0;
-      const lift = (sc - 1.0) * 0.17 * dockScale + hop;
-      const cy = trayCy + 0.175 * dockScale - halfS - lift;
+      const hop = i === clickedIdx ? Math.sin(clamp(clickPulse, 0, 1) * PI) * 0.12 * dockScale : 0;
+      const lift = (sc - 1.0) * 0.13 * dockScale + hop;
+      const cy = trayCy + 0.13 * dockScale - halfS - lift;
       const isSel = i === selectedIdx;
 
       const tilePx = sz * h;

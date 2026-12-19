@@ -2193,6 +2193,8 @@
 }
 
 .workshop-dock-caption {
+  position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
@@ -2222,7 +2224,8 @@
 .workshop-dock-canvas {
   display: block;
   width: min(100%, 720px);
-  height: 92px;
+  height: 124px;
+  margin-top: -22px;
   touch-action: none;
   border-radius: 6px;
 }
