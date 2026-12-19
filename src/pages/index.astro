@@ -4,7 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
 import PillarsStack from '../components/PillarsStack.astro';
 import ProjectArchive, { type RenderedProject } from '../components/ProjectArchive.astro';
-import BlueprintLab from '../components/BlueprintLab.astro';
+import Workshop from '../components/Workshop.astro';
 
 const rawProjects = await getCollection('projects');
 const sortedProjects = rawProjects.sort((a, b) => a.data.order - b.data.order);
@@ -25,7 +25,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
     <ProjectArchive projects={renderedProjects} />
   </main>
 
-  <BlueprintLab />
+  <Workshop />
 </BaseLayout>
 
 <script>
@@ -34,14 +34,14 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   import { initHeroTiltCard } from '../scripts/hero-tilt-card';
   import { initPillarsStack } from '../scripts/pillars-stack';
   import { initProjectArchive } from '../scripts/project-archive';
-  import { initLabWipe } from '../scripts/lab-wipe';
-  import { initLabController } from '../scripts/lab/lab-controller';
+  import { initWorkshopWipe } from '../scripts/workshop-wipe';
+  import { initWorkshopController } from '../scripts/workshop/workshop-controller';
 
   initHeroGraticule();
   initHeroScroll();
   initHeroTiltCard();
   initPillarsStack();
   initProjectArchive();
-  initLabWipe();
-  initLabController();
+  initWorkshopWipe();
+  initWorkshopController();
 </script>

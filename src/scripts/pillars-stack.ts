@@ -1,4 +1,4 @@
-import { isLabOpen, onLabStateChange } from './lab-wipe';
+import { isWorkshopOpen, onWorkshopStateChange } from './workshop-wipe';
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -32,7 +32,7 @@ export function initPillarsStack(): void {
       return;
     }
 
-    if (!inView || isLabOpen()) return;
+    if (!inView || isWorkshopOpen()) return;
 
     // Batch all DOM reads before any style writes to avoid layout thrashing
     const rects = cards.map((card) => card.getBoundingClientRect());
@@ -88,7 +88,7 @@ export function initPillarsStack(): void {
   window.addEventListener('resize', handleResize, { passive: true });
   reducedMotionQuery.addEventListener('change', scheduleUpdate);
   narrowViewportQuery.addEventListener('change', scheduleUpdate);
-  onLabStateChange((open) => {
+  onWorkshopStateChange((open) => {
     if (!open) scheduleUpdate();
   });
 }

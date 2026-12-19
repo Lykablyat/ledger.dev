@@ -1,0 +1,51 @@
+<button
+  type="button"
+  class="workshop-edge-handle workshop-edge-handle--open"
+  data-workshop-handle-open
+  aria-controls="workshop"
+  aria-expanded="false"
+  aria-label="Drag left or click to open Workshop"
+>
+  <span class="workshop-handle-glyph" aria-hidden="true">◂</span>
+  <span class="workshop-handle-label">Workshop</span>
+</button>
+
+<div class="workshop-wipe-seam" data-workshop-seam aria-hidden="true"></div>
+
+<aside
+  id="workshop"
+  class="workshop-layer"
+  data-workshop-layer
+  aria-label="Workshop"
+  inert
+>
+  <button
+    type="button"
+    class="workshop-edge-handle workshop-edge-handle--close"
+    data-workshop-handle-close
+    aria-controls="workshop"
+    aria-expanded="false"
+    aria-label="Drag right or click to return to Portfolio"
+  >
+    <span class="workshop-handle-glyph" aria-hidden="true">▸</span>
+    <span class="workshop-handle-label">Portfolio</span>
+  </button>
+
+  <div class="container workshop-shell">
+    <div class="workshop-stage" data-workshop-stage></div>
+
+    <div class="workshop-dock-zone">
+      <div class="workshop-dock-caption" data-workshop-dock-caption aria-live="polite">
+        <span class="workshop-dock-caption-prefix" data-workshop-caption-prefix data-mode="active">ACTIVE</span>
+        <span class="workshop-dock-caption-name" data-workshop-caption-name>Markdown Studio</span>
+      </div>
+      <canvas
+        class="workshop-dock-canvas"
+        data-workshop-dock-canvas
+        tabindex="0"
+        role="toolbar"
+        aria-label="Workshop tool dock"
+      ></canvas>
+    </div>
+  </div>
+</aside>

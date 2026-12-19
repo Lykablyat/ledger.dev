@@ -1,4 +1,4 @@
-import { isLabOpen, onLabStateChange } from './lab-wipe';
+import { isWorkshopOpen, onWorkshopStateChange } from './workshop-wipe';
 
 const VERT_SRC = `#version 300 es
 precision highp float;
@@ -442,7 +442,7 @@ export function initHeroTiltCard(): void {
 
   const tick = (now: number) => {
     rafId = 0;
-    if (!inView || isLabOpen() || document.hidden) {
+    if (!inView || isWorkshopOpen() || document.hidden) {
       lastNow = 0;
       return;
     }
@@ -495,7 +495,7 @@ export function initHeroTiltCard(): void {
   };
 
   const kickLoop = () => {
-    if (!inView || isLabOpen() || document.hidden) return;
+    if (!inView || isWorkshopOpen() || document.hidden) return;
     if (reducedMotionQuery.matches) {
       renderStatic();
       return;
@@ -589,7 +589,7 @@ export function initHeroTiltCard(): void {
   );
   intersectionObserver.observe(wrap);
 
-  onLabStateChange((open) => {
+  onWorkshopStateChange((open) => {
     if (open) {
       stopLoop();
     } else {

@@ -33,8 +33,8 @@ void main() {
 }
 `;
 
-// Exact normalized matte dark slate + #E86A17 amber WebGL2 port of RustNavbar.md
-// Dynamic N-item Gaussian wave magnification with SDF vector glyphs.
+// Matte dark slate + #E86A17 amber WebGL2 Wave Dock
+// Dynamic N-item Gaussian wave magnification with 6 crisp SDF vector glyphs.
 const FRAG_SRC = `#version 300 es
 precision highp float;
 
@@ -64,60 +64,79 @@ float sd_segment(vec2 p, vec2 a, vec2 b) {
   return length(pa - ba * h);
 }
 
-// Crisp SDF vector glyphs in normalized [-1, 1] tile coordinates (Y-down to match RustNavbar.md)
+// Crisp SDF vector glyphs in normalized [-1, 1] tile coordinates (Y-down)
 float sd_dock_glyph(vec2 q, int gid) {
   if (gid == 0) {
-    // Signal Bench: oscilloscope sine waveform trace + baseline ticks
-    float d = 10.0;
-    vec2 prev = vec2(-0.50, 0.0);
-    for (int s = 1; s <= 14; s++) {
-      float t = float(s) / 14.0;
-      vec2 cur = vec2(-0.50 + t * 1.00, -sin(t * TAU) * 0.30);
-      d = min(d, sd_segment(q, prev, cur));
-      prev = cur;
-    }
-    float tick = sd_segment(q, vec2(-0.52, 0.0), vec2(0.52, 0.0));
-    return min(d - 0.055, tick - 0.018);
+    // Markdown Studio: M chevron + split text bar
+    float lStem = sd_segment(q, vec2(-0.38, 0.24), vec2(-0.38, -0.24));
+    float lDiag = sd_segment(q, vec2(-0.38, -0.24), vec2(-0.08, 0.04));
+    float rDiag = sd_segment(q, vec2(-0.08, 0.04), vec2(0.22, -0.24));
+    float rStem = sd_segment(q, vec2(0.22, -0.24), vec2(0.22, 0.24));
+    float arrow = sd_segment(q, vec2(0.40, -0.18), vec2(0.40, 0.22));
+    float tipL = sd_segment(q, vec2(0.30, 0.11), vec2(0.40, 0.23));
+    float tipR = sd_segment(q, vec2(0.50, 0.11), vec2(0.40, 0.23));
+    float d = min(min(min(lStem, lDiag), min(rDiag, rStem)), min(arrow, min(tipL, tipR)));
+    return d - 0.052;
   } else if (gid == 1) {
-    // Falling Sand: clean hourglass silhouette + falling grain dots
-    float topBar = sd_segment(q, vec2(-0.30, -0.38), vec2(0.30, -0.38)) - 0.048;
-    float botBar = sd_segment(q, vec2(-0.30,  0.38), vec2(0.30,  0.38)) - 0.048;
-    float diagA = sd_segment(q, vec2(-0.26, -0.35), vec2(0.26, 0.35)) - 0.040;
-    float diagB = sd_segment(q, vec2( 0.26, -0.35), vec2(-0.26, 0.35)) - 0.040;
-    float g1 = length(q - vec2(0.0,  0.04)) - 0.042;
-    float g2 = length(q - vec2(0.0,  0.20)) - 0.042;
-    float g3 = length(q - vec2(-0.11, 0.30)) - 0.036;
-    float g4 = length(q - vec2( 0.11, 0.30)) - 0.036;
-    return min(min(min(topBar, botBar), min(diagA, diagB)), min(min(g1, g2), min(g3, g4)));
+    // PDF Workbench: document outline + page stack bars
+    float box = abs(sd_round_box(q - vec2(-0.04, 0.0), vec2(0.30, 0.39), 0.05)) - 0.042;
+    float line1 = sd_segment(q, vec2(-0.18, -0.15), vec2(0.10, -0.15)) - 0.036;
+    float line2 = sd_segment(q, vec2(-0.18,  0.02), vec2(0.10,  0.02)) - 0.036;
+    float line3 = sd_segment(q, vec2(-0.18,  0.19), vec2(0.02,  0.19)) - 0.036;
+    float backR = sd_segment(q, vec2(0.35, -0.26), vec2(0.35, 0.36)) - 0.032;
+    float backB = sd_segment(q, vec2(-0.18, 0.45), vec2(0.35, 0.45)) - 0.032;
+    return min(min(box, min(line1, min(line2, line3))), min(backR, backB));
   } else if (gid == 2) {
-    // Reaction-Diffusion: nested Turing organic rings & lobes
-    float outer = abs(length(q) - 0.38) - 0.046;
-    float r1 = length(q - vec2(-0.14, -0.10)) - 0.105;
-    float r2 = length(q - vec2( 0.15,  0.10)) - 0.095;
-    float r3 = length(q - vec2( 0.12, -0.17)) - 0.062;
-    float r4 = length(q - vec2(-0.13,  0.18)) - 0.058;
-    return min(outer, min(min(r1, r2), min(r3, r4)));
+    // Image & EXIF Bench: picture frame + mountain peaks + sun dot
+    float frame = abs(sd_round_box(q, vec2(0.40, 0.31), 0.06)) - 0.042;
+    float p1 = sd_segment(q, vec2(-0.30, 0.18), vec2(-0.08, -0.06)) - 0.040;
+    float p2 = sd_segment(q, vec2(-0.08, -0.06), vec2(0.08, 0.10)) - 0.040;
+    float p3 = sd_segment(q, vec2(0.02, 0.04), vec2(0.16, -0.09)) - 0.040;
+    float p4 = sd_segment(q, vec2(0.16, -0.09), vec2(0.32, 0.18)) - 0.040;
+    float sun = length(q - vec2(-0.17, -0.14)) - 0.055;
+    return min(min(frame, sun), min(min(p1, p2), min(p3, p4)));
   } else if (gid == 3) {
-    // Verlet Silk Cloth: 3x3 draped woven mesh with catenary sag
+    // Crypto & Encoding: padlock body + shackle arc + keyhole
+    float body = abs(sd_round_box(q - vec2(0.0, 0.14), vec2(0.31, 0.25), 0.06)) - 0.044;
+    float shL = sd_segment(q, vec2(-0.17, -0.11), vec2(-0.17, -0.25)) - 0.042;
+    float shR = sd_segment(q, vec2( 0.17, -0.11), vec2( 0.17, -0.25)) - 0.042;
+    vec2 sp = q - vec2(0.0, -0.25);
+    float arc = max(abs(length(sp) - 0.17) - 0.042, sp.y);
+    float hole = length(q - vec2(0.0, 0.12)) - 0.058;
+    float stem = sd_segment(q, vec2(0.0, 0.14), vec2(0.0, 0.25)) - 0.036;
+    return min(min(body, min(hole, stem)), min(min(shL, shR), arc));
+  } else if (gid == 4) {
+    // Binary / Hex Inspector: 3x3 matrix dots framed by crisp side brackets
     float d = 10.0;
-    for (int r = 0; r < 3; r++) {
-      float ry = -0.32 + float(r) * 0.30;
-      vec2 a = vec2(-0.38, ry);
-      vec2 m = vec2( 0.00, ry + 0.09 * float(r + 1) * 0.65);
-      vec2 b = vec2( 0.38, ry);
-      d = min(d, min(sd_segment(q, a, m), sd_segment(q, m, b)));
+    for (int r = -1; r <= 1; r++) {
+      for (int c = -1; c <= 1; c++) {
+        vec2 dp = vec2(float(c) * 0.20, float(r) * 0.22);
+        d = min(d, length(q - dp) - 0.054);
+      }
     }
-    for (int c = 0; c < 3; c++) {
-      float cx = -0.36 + float(c) * 0.36;
-      float sag = (c == 1) ? 0.09 : 0.0;
-      vec2 t0 = vec2(cx, -0.32 + sag * 0.65);
-      vec2 t1 = vec2(cx, -0.02 + sag * 1.30);
-      vec2 t2 = vec2(cx,  0.28 + sag * 1.95);
-      d = min(d, min(sd_segment(q, t0, t1), sd_segment(q, t1, t2)));
-    }
-    return d - 0.044;
+    float lb = sd_segment(q, vec2(-0.42, -0.34), vec2(-0.42, 0.34)) - 0.036;
+    float lbt = sd_segment(q, vec2(-0.42, -0.34), vec2(-0.32, -0.34)) - 0.036;
+    float lbb = sd_segment(q, vec2(-0.42,  0.34), vec2(-0.32,  0.34)) - 0.036;
+    float rb = sd_segment(q, vec2( 0.42, -0.34), vec2( 0.42,  0.34)) - 0.036;
+    float rbt = sd_segment(q, vec2( 0.42, -0.34), vec2( 0.32, -0.34)) - 0.036;
+    float rbb = sd_segment(q, vec2( 0.42,  0.34), vec2( 0.32,  0.34)) - 0.036;
+    return min(d, min(min(lb, min(lbt, lbb)), min(rb, min(rbt, rbb))));
+  } else if (gid == 5) {
+    // Offline QR Generator: 3 finder squares + bottom-right data dots
+    float fTL = abs(sd_round_box(q - vec2(-0.22, -0.22), vec2(0.16, 0.16), 0.03)) - 0.038;
+    float fTR = abs(sd_round_box(q - vec2( 0.22, -0.22), vec2(0.16, 0.16), 0.03)) - 0.038;
+    float fBL = abs(sd_round_box(q - vec2(-0.22,  0.22), vec2(0.16, 0.16), 0.03)) - 0.038;
+    float cTL = sd_round_box(q - vec2(-0.22, -0.22), vec2(0.055, 0.055), 0.01);
+    float cTR = sd_round_box(q - vec2( 0.22, -0.22), vec2(0.055, 0.055), 0.01);
+    float cBL = sd_round_box(q - vec2(-0.22,  0.22), vec2(0.055, 0.055), 0.01);
+    float d1 = sd_round_box(q - vec2(0.14, 0.14), vec2(0.055, 0.055), 0.01);
+    float d2 = sd_round_box(q - vec2(0.32, 0.14), vec2(0.055, 0.055), 0.01);
+    float d3 = sd_round_box(q - vec2(0.14, 0.32), vec2(0.055, 0.055), 0.01);
+    float d4 = sd_round_box(q - vec2(0.32, 0.32), vec2(0.055, 0.055), 0.01);
+    float finders = min(min(fTL, fTR), min(fBL, min(cTL, min(cTR, cBL))));
+    float data = min(min(d1, d2), min(d3, d4));
+    return min(finders, data);
   } else {
-    // Default diamond reticle for future specimens
     float outer = (abs(q.x) + abs(q.y) - 0.42) * 0.7071;
     float inner = (abs(q.x) + abs(q.y) - 0.24) * 0.7071;
     return max(outer, -inner);
@@ -126,7 +145,6 @@ float sd_dock_glyph(vec2 q, int gid) {
 
 void main() {
   vec2 size = max(u_res, vec2(1.0));
-  // Convert WebGL bottom-up gl_FragCoord into Y-down UV matching RustNavbar.md
   vec2 uv = vec2(gl_FragCoord.x / size.x, 1.0 - gl_FragCoord.y / size.y);
   float aspect = size.x / size.y;
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
@@ -168,7 +186,6 @@ void main() {
   }
   total_w += gap * max(countF - 1.0, 0.0);
 
-  // Transparent composite accumulator (premultiplied alpha)
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
@@ -227,13 +244,11 @@ void main() {
     col = mix(col, vec3(0.015, 0.02, 0.03), sh_a * (1.0 - smoothstep(px, -px, d_sh) * 0.35));
     alpha = max(alpha, sh_a * 0.85);
 
-    // Matte dark slate squircle body (NO rainbow)
     vec2 lp = p - vec2(cx, cy);
     float rad = half_s * 0.46;
     float d_tile = sd_round_box(lp, vec2(half_s), rad);
     float tile_m = smoothstep(px, -px, d_tile);
 
-    // Subtle directional #E86A17 halo around the active tile (integrated phase)
     if (is_sel) {
       float ang = atan(lp.y, lp.x + 0.00001) / TAU;
       float sweep = 0.55 + 0.45 * cos(TAU * (ang - u_phase));
@@ -252,16 +267,13 @@ void main() {
         : vec3(0.095, 0.112, 0.140);
       vec3 tc = mix(top_col, bot_col, t_y);
 
-      // Subtle matte top bevel highlight
       float top_bevel = smoothstep(0.0, -half_s * 0.9, lp.y) * smoothstep(-half_s * 0.26, 0.0, d_tile);
       tc += vec3(0.92, 0.95, 1.0) * top_bevel * 0.085;
 
-      // Amber click flash on click
       if (i == hop_target && u_mouse.w > 0.01) {
         tc = mix(tc, AMBER, clamp(u_mouse.w * 0.42, 0.0, 0.42));
       }
 
-      // Crisp SDF vector glyph in white / light-slate
       vec2 gq = lp / max(half_s, 0.001);
       float d_g = sd_dock_glyph(gq, u_glyphs[i]);
       float g_px = px / max(half_s, 0.001) * 1.15;
@@ -271,7 +283,6 @@ void main() {
         : (is_mag ? vec3(0.910, 0.930, 0.955) : vec3(0.680, 0.725, 0.790));
       tc = mix(tc, glyph_col, glyph_m * 0.96);
 
-      // Inner tile rim (#E86A17 for selected, subtle slate hairline otherwise)
       float rim = smoothstep(px * 1.5, 0.0, abs(d_tile + px * 0.8));
       vec3 rim_col = is_sel
         ? AMBER
@@ -282,7 +293,6 @@ void main() {
       alpha = max(alpha, tile_m);
     }
 
-    // Active / magnified #E86A17 indicator pill beneath tile
     if (is_sel || sc > 1.22) {
       float dot_a = is_sel ? 1.0 : smoothstep(1.22, 1.46, sc) * 0.85;
       float pill_w = (is_sel ? 0.072 : 0.026) * dock_scale;
@@ -303,7 +313,6 @@ void main() {
   }
 
   alpha = clamp(alpha, 0.0, 1.0);
-  // Premultiplied alpha output for crisp blending over Blueprint Lab grid
   fragColor = vec4(clamp(col, 0.0, 1.0) * alpha, alpha);
 }
 `;
@@ -348,7 +357,6 @@ function createProgram(gl: WebGL2RenderingContext): WebGLProgram | null {
 
 /**
  * Exact TypeScript mirror of the GLSL Gaussian wave geometry for pixel-accurate hit-testing.
- * Supports arbitrary N items dynamically.
  */
 export function hitTestDock(
   uvX: number,
@@ -430,10 +438,7 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
   let running = false;
   let rafId = 0;
   let lastNow = 0;
-  let widthCss = 640;
-  let heightCss = 92;
 
-  // Try WebGL2 first, fall back cleanly to DPR-scaled Canvas2D
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: true,
@@ -474,8 +479,6 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
   const syncSize = () => {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    widthCss = rect.width;
-    heightCss = rect.height;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pw = Math.round(rect.width * dpr);
     const ph = Math.round(rect.height * dpr);
@@ -552,7 +555,7 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
       ctx2d.stroke();
 
       ctx2d.fillStyle = isSel ? '#EEF1F4' : '#9AA6B8';
-      ctx2d.font = `600 ${Math.round(tilePx * 0.36)}px "JetBrains Mono", monospace`;
+      ctx2d.font = `600 ${Math.round(tilePx * 0.34)}px "JetBrains Mono", monospace`;
       ctx2d.textAlign = 'center';
       ctx2d.textBaseline = 'middle';
       ctx2d.fillText(items[i].label.slice(0, 2).toUpperCase(), toX(cx), toY(cy));
@@ -619,7 +622,6 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
     const dt = lastNow ? clamp((now - lastNow) / 1000, 0.0005, 0.05) : 0.016;
     lastNow = now;
 
-    // Smooth exponential damping matching RustNavbar.md
     const targetHover = hovered ? 1 : 0;
     hover += (targetHover - hover) * (1 - Math.exp(-dt * 12.0));
     const follow = 1 - Math.exp(-dt * 18.0);
@@ -630,7 +632,6 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
       clickedIdx = -1;
     }
 
-    // Continuous integrated phase (never velocity * total_time)
     const omega = 0.24 + 0.34 * hover;
     phase = (phase + dt * omega) % 1.0;
 
@@ -764,10 +765,6 @@ export function createWaveDock(options: WaveDockOptions): WaveDockHandle {
   canvas.addEventListener('pointercancel', handlePointerLeave);
   canvas.addEventListener('keydown', handleKeyDown);
   reducedMotionQuery.addEventListener('change', handleReducedChange);
-
-  // Silence unused widthCss/heightCss warnings while keeping dimensions cached
-  void widthCss;
-  void heightCss;
 
   return {
     start() {

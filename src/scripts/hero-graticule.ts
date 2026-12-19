@@ -1,4 +1,4 @@
-import { isLabOpen, onLabStateChange } from './lab-wipe';
+import { isWorkshopOpen, onWorkshopStateChange } from './workshop-wipe';
 
 interface DashCell {
   x: number;
@@ -131,7 +131,7 @@ export function initHeroGraticule(): void {
   };
 
   const tick = (now: number) => {
-    if (isLabOpen() || isDrawerOpen()) {
+    if (isWorkshopOpen() || isDrawerOpen()) {
       stopLoop();
       return;
     }
@@ -228,7 +228,7 @@ export function initHeroGraticule(): void {
   };
 
   const ensureLoop = () => {
-    if (reducedMotionQuery.matches || isLabOpen() || isDrawerOpen()) return;
+    if (reducedMotionQuery.matches || isWorkshopOpen() || isDrawerOpen()) return;
     if (!rafId) {
       lastTime = 0;
       rafId = requestAnimationFrame(tick);
@@ -294,8 +294,8 @@ export function initHeroGraticule(): void {
     });
   }
 
-  // Pause immediately when Blueprint Lab overlay opens
-  onLabStateChange((open) => {
+  // Pause immediately when Workshop overlay opens
+  onWorkshopStateChange((open) => {
     if (open) {
       stopLoop();
     } else if (pointerInside && !overPlate && !isDrawerOpen()) {
@@ -309,7 +309,7 @@ export function initHeroGraticule(): void {
     const drawerObserver = new MutationObserver(() => {
       if (isDrawerOpen()) {
         stopLoop();
-      } else if (pointerInside && !overPlate && !isLabOpen()) {
+      } else if (pointerInside && !overPlate && !isWorkshopOpen()) {
         ensureLoop();
       }
     });

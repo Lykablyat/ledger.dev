@@ -1,7 +1,7 @@
-type LabStateListener = (open: boolean) => void;
+type WorkshopStateListener = (open: boolean) => void;
 
-let labOpen = false;
-const listeners = new Set<LabStateListener>();
+let workshopOpen = false;
+const listeners = new Set<WorkshopStateListener>();
 
 let openFn: (() => void) | null = null;
 let closeFn: (() => void) | null = null;
@@ -16,32 +16,32 @@ function notifyListeners(open: boolean): void {
   }
 }
 
-export function isLabOpen(): boolean {
-  return labOpen;
+export function isWorkshopOpen(): boolean {
+  return workshopOpen;
 }
 
-export function onLabStateChange(listener: LabStateListener): () => void {
+export function onWorkshopStateChange(listener: WorkshopStateListener): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
 
-export function openLab(): void {
+export function openWorkshop(): void {
   openFn?.();
 }
 
-export function closeLab(): void {
+export function closeWorkshop(): void {
   closeFn?.();
 }
 
-export function initLabWipe(): void {
-  const layer = document.querySelector<HTMLElement>('[data-lab-layer]');
-  const seam = document.querySelector<HTMLElement>('[data-lab-seam]');
-  const openHandle = document.querySelector<HTMLButtonElement>('[data-lab-handle-open]');
-  const closeHandle = document.querySelector<HTMLButtonElement>('[data-lab-handle-close]');
-  const openButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-lab-open]'));
-  const closeButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-lab-close]'));
+export function initWorkshopWipe(): void {
+  const layer = document.querySelector<HTMLElement>('[data-workshop-layer]');
+  const seam = document.querySelector<HTMLElement>('[data-workshop-seam]');
+  const openHandle = document.querySelector<HTMLButtonElement>('[data-workshop-handle-open]');
+  const closeHandle = document.querySelector<HTMLButtonElement>('[data-workshop-handle-close]');
+  const openButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-workshop-open]'));
+  const closeButtons = Array.from(document.querySelectorAll<HTMLElement>('[data-workshop-close]'));
 
   if (!layer || !openHandle || !closeHandle) return;
 
@@ -56,9 +56,9 @@ export function initLabWipe(): void {
   const setClipPercent = (percent: number) => {
     const clamped = clamp(percent, 0, 100);
     const val = `${clamped.toFixed(3)}%`;
-    layer.style.setProperty('--lab-clip', val);
+    layer.style.setProperty('--workshop-clip', val);
     if (seam) {
-      seam.style.setProperty('--lab-clip', val);
+      seam.style.setProperty('--workshop-clip', val);
     }
   };
 
@@ -88,7 +88,7 @@ export function initLabWipe(): void {
 
   const finishClose = () => {
     window.clearTimeout(closeTimer);
-    if (labOpen) return;
+    if (workshopOpen) return;
     layer.dataset.open = 'false';
     layer.dataset.peeking = 'false';
     delete layer.dataset.motion;
@@ -106,8 +106,8 @@ export function initLabWipe(): void {
       lastTrigger = document.activeElement;
     }
 
-    const wasOpen = labOpen;
-    labOpen = true;
+    const wasOpen = workshopOpen;
+    workshopOpen = true;
     layer.removeAttribute('inert');
     layer.dataset.peeking = 'false';
     layer.dataset.dragging = 'false';
@@ -129,7 +129,7 @@ export function initLabWipe(): void {
       notifyListeners(true);
     }
 
-    const focusTarget = layer.querySelector<HTMLElement>('[data-lab-dock-canvas]') ?? closeHandle;
+    const focusTarget = layer.querySelector<HTMLElement>('[data-workshop-dock-canvas]') ?? closeHandle;
     if (focusTarget) {
       focusTarget.focus({ preventScroll: true });
     }
@@ -137,8 +137,8 @@ export function initLabWipe(): void {
 
   const performClose = () => {
     window.clearTimeout(closeTimer);
-    const wasOpen = labOpen;
-    labOpen = false;
+    const wasOpen = workshopOpen;
+    workshopOpen = false;
 
     layer.dataset.dragging = 'false';
     layer.dataset.peeking = 'false';
@@ -173,7 +173,7 @@ export function initLabWipe(): void {
   closeFn = () => performClose();
 
   layer.addEventListener('transitionend', (event) => {
-    if (event.target === layer && !labOpen && (event.propertyName === 'clip-path' || event.propertyName === 'opacity')) {
+    if (event.target === layer && !workshopOpen && (event.propertyName === 'clip-path' || event.propertyName === 'opacity')) {
       finishClose();
     }
   });
@@ -296,9 +296,9 @@ export function initLabWipe(): void {
   bindHandle(openHandle, false);
   bindHandle(closeHandle, true);
 
-  // Esc closes Lab when open and no <dialog open> is active
+  // Esc closes Workshop when open and no <dialog open> is active
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !labOpen) return;
+    if (event.key !== 'Escape' || !workshopOpen) return;
     if (document.querySelector('dialog[open]')) return;
     event.preventDefault();
     performClose();
