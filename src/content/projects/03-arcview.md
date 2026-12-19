@@ -16,6 +16,7 @@ specs:
   - label: "Viewer Crate"
     value: "crates/viewer (Bevy + egui)"
 schematic: "arcview"
+screenshot: "/projects/arcview.webp"
 ---
 
 ## Overview

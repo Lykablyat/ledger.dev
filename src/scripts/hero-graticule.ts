@@ -39,6 +39,18 @@ function smoothstep(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
+const GRATICULE_STORAGE_KEY = 'ledger:graticule';
+let toggleGraticuleFn: (() => boolean) | null = null;
+let isGraticuleEnabledFn: (() => boolean) | null = null;
+
+export function toggleGraticule(): boolean {
+  return toggleGraticuleFn?.() ?? true;
+}
+
+export function isGraticuleEnabled(): boolean {
+  return isGraticuleEnabledFn?.() ?? true;
+}
+
 export function initHeroGraticule(): void {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-portfolio-bg]');
   if (!canvas) return;
@@ -56,6 +68,12 @@ export function initHeroGraticule(): void {
 
   let rafId = 0;
   let lastTime = 0;
+  let enabled = true;
+  try {
+    enabled = window.localStorage.getItem(GRATICULE_STORAGE_KEY) !== 'off';
+  } catch {
+    enabled = true;
+  }
 
   let pointerInside = false;
   let overPlate = false;
@@ -228,21 +246,51 @@ export function initHeroGraticule(): void {
   };
 
   const ensureLoop = () => {
-    if (reducedMotionQuery.matches || isWorkshopOpen() || isDrawerOpen()) return;
+    if (!enabled || reducedMotionQuery.matches || isWorkshopOpen() || isDrawerOpen()) return;
     if (!rafId) {
       lastTime = 0;
       rafId = requestAnimationFrame(tick);
     }
   };
 
+  const applyEnabledState = () => {
+    if (enabled) {
+      canvas.style.opacity = '';
+      buildGrid();
+      drawFrame();
+      if (pointerInside && !overPlate) {
+        ensureLoop();
+      }
+    } else {
+      stopLoop();
+      ctx.clearRect(0, 0, width, height);
+      canvas.style.opacity = '0';
+    }
+  };
+
+  isGraticuleEnabledFn = () => enabled;
+  toggleGraticuleFn = () => {
+    enabled = !enabled;
+    try {
+      window.localStorage.setItem(GRATICULE_STORAGE_KEY, enabled ? 'on' : 'off');
+    } catch {}
+    applyEnabledState();
+    return enabled;
+  };
+
   // Initial draw
   buildGrid();
-  drawFrame();
+  if (enabled) {
+    drawFrame();
+  } else {
+    canvas.style.opacity = '0';
+  }
 
   // Resize listener (always keep static grid crisp)
   window.addEventListener(
     'resize',
     () => {
+      if (!enabled) return;
       buildGrid();
       drawFrame();
       if (pointerInside && !overPlate && !reducedMotionQuery.matches) {
@@ -303,8 +351,8 @@ export function initHeroGraticule(): void {
     }
   });
 
-  // Pause immediately when a project detail drawer <dialog> opens
-  const drawers = document.querySelectorAll<HTMLDialogElement>('dialog.project-drawer');
+  // Pause immediately when any modal <dialog> (project drawer or command palette) opens
+  const drawers = document.querySelectorAll<HTMLDialogElement>('dialog');
   if (drawers.length > 0) {
     const drawerObserver = new MutationObserver(() => {
       if (isDrawerOpen()) {

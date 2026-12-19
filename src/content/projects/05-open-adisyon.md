@@ -16,6 +16,7 @@ specs:
   - label: "Sync Model"
     value: "Local-network POS & tab state"
 schematic: "open-adisyon"
+screenshot: "/projects/open-adisyon.webp"
 github: "https://github.com/Lykablyat/openadisyon"
 ---
 

@@ -5,6 +5,7 @@ import Hero from '../components/Hero.astro';
 import PillarsStack from '../components/PillarsStack.astro';
 import ProjectArchive, { type RenderedProject } from '../components/ProjectArchive.astro';
 import Workshop from '../components/Workshop.astro';
+import CommandPalette from '../components/CommandPalette.astro';
 
 const rawProjects = await getCollection('projects');
 const sortedProjects = rawProjects.sort((a, b) => a.data.order - b.data.order);
@@ -26,6 +27,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   </main>
 
   <Workshop />
+  <CommandPalette />
 </BaseLayout>
 
 <script>
@@ -36,6 +38,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   import { initProjectArchive } from '../scripts/project-archive';
   import { initWorkshopWipe } from '../scripts/workshop-wipe';
   import { initWorkshopController } from '../scripts/workshop/workshop-controller';
+  import { initCommandPalette } from '../scripts/command-palette';
 
   initHeroGraticule();
   initHeroScroll();
@@ -44,4 +47,5 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   initProjectArchive();
   initWorkshopWipe();
   initWorkshopController();
+  initCommandPalette();
 </script>

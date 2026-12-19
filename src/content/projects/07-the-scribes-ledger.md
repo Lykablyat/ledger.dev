@@ -16,6 +16,7 @@ specs:
   - label: "Output"
     value: "Full manuscript compilation"
 schematic: "scribes-ledger"
+screenshot: "/projects/the-scribes-ledger.webp"
 github: "https://github.com/Lykablyat/thescribesledger"
 ---
 

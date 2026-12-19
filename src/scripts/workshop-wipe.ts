@@ -4,7 +4,7 @@ let workshopOpen = false;
 const listeners = new Set<WorkshopStateListener>();
 
 let openFn: (() => void) | null = null;
-let closeFn: (() => void) | null = null;
+let closeFn: ((options?: { restoreFocus?: boolean }) => void) | null = null;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -31,8 +31,8 @@ export function openWorkshop(): void {
   openFn?.();
 }
 
-export function closeWorkshop(): void {
-  closeFn?.();
+export function closeWorkshop(options?: { restoreFocus?: boolean }): void {
+  closeFn?.(options);
 }
 
 export function initWorkshopWipe(): void {
@@ -135,7 +135,8 @@ export function initWorkshopWipe(): void {
     }
   };
 
-  const performClose = () => {
+  const performClose = (options?: { restoreFocus?: boolean }) => {
+    const restoreFocus = options?.restoreFocus ?? true;
     window.clearTimeout(closeTimer);
     const wasOpen = workshopOpen;
     workshopOpen = false;
@@ -161,16 +162,18 @@ export function initWorkshopWipe(): void {
     const delay = reducedMotionQuery.matches ? 160 : 240;
     closeTimer = window.setTimeout(finishClose, delay);
 
-    if (lastTrigger && lastTrigger.isConnected) {
-      lastTrigger.focus({ preventScroll: true });
-    } else {
-      openHandle.focus({ preventScroll: true });
+    if (restoreFocus) {
+      if (lastTrigger && lastTrigger.isConnected) {
+        lastTrigger.focus({ preventScroll: true });
+      } else {
+        openHandle.focus({ preventScroll: true });
+      }
     }
     lastTrigger = null;
   };
 
   openFn = () => performOpen(null);
-  closeFn = () => performClose();
+  closeFn = (options) => performClose(options);
 
   layer.addEventListener('transitionend', (event) => {
     if (event.target === layer && !workshopOpen && (event.propertyName === 'clip-path' || event.propertyName === 'opacity')) {

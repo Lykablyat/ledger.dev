@@ -1,0 +1,52 @@
+<dialog
+  class="cmd-palette"
+  data-cmd-palette
+  closedby="any"
+  aria-label="Command palette"
+>
+  <div class="cmd-search-bar">
+    <span class="cmd-prompt" aria-hidden="true">&gt;</span>
+    <input
+      type="search"
+      class="cmd-input"
+      data-cmd-input
+      placeholder="Jump to Workshop tool, project, or action..."
+      autocomplete="off"
+      spellcheck="false"
+      role="combobox"
+      aria-expanded="true"
+      aria-controls="cmd-palette-list"
+      aria-autocomplete="list"
+      aria-label="Search commands"
+      autofocus
+    />
+    <button
+      type="button"
+      class="cmd-esc-btn"
+      data-cmd-close
+      aria-label="Close command palette"
+    >
+      ESC
+    </button>
+  </div>
+
+  <div class="cmd-results-wrap">
+    <ul
+      id="cmd-palette-list"
+      class="cmd-list"
+      role="listbox"
+      aria-label="Commands"
+      data-cmd-list
+    ></ul>
+    <p class="cmd-empty" data-cmd-empty hidden>No matching commands.</p>
+  </div>
+
+  <footer class="cmd-footer" aria-hidden="true">
+    <span class="cmd-hints">
+      <span><kbd>↑↓</kbd> Move</span>
+      <span><kbd>↵</kbd> Open</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </span>
+    <span class="cmd-shortcut"><kbd>Ctrl+K</kbd> / <kbd>⌘K</kbd></span>
+  </footer>
+</dialog>

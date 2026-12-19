@@ -1,0 +1,36 @@
+{
+  "name": "Ledger — Portfolio & Workshop",
+  "short_name": "Ledger",
+  "description": "Emre Düzcan (Ledger) — Software & Systems Engineer portfolio and offline local-first Workshop.",
+  "start_url": "/ledger.dev/",
+  "scope": "/ledger.dev/",
+  "display": "standalone",
+  "theme_color": "#0E1116",
+  "background_color": "#0E1116",
+  "icons": [
+    {
+      "src": "/ledger.dev/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ledger.dev/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ledger.dev/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/ledger.dev/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

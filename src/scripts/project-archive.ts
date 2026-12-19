@@ -54,6 +54,17 @@ function parseJsonAttribute<T>(raw: string | undefined, fallback: T): T {
   }
 }
 
+let openProjectByIdFn: ((projectId: string) => boolean) | null = null;
+let closeProjectDrawerFn: (() => void) | null = null;
+
+export function openProjectById(projectId: string): boolean {
+  return openProjectByIdFn?.(projectId) ?? false;
+}
+
+export function closeProjectDrawer(): void {
+  closeProjectDrawerFn?.();
+}
+
 export function initProjectArchive(): void {
   const tablist = document.querySelector<HTMLElement>('[data-archive-tablist]');
   const tabpanel = document.querySelector<HTMLElement>('[data-archive-tabpanel]');
@@ -409,4 +420,29 @@ export function initProjectArchive(): void {
       pressedOutside = false;
     });
   }
+
+  openProjectByIdFn = (projectId: string) => {
+    const trigger = triggers.find((btn) => btn.dataset.projectTrigger === projectId);
+    if (!trigger) return false;
+
+    const item = trigger.closest<HTMLLIElement>('[data-archive-item]');
+    if (item && item.dataset.filteredOut === 'true') {
+      const allTabIdx = tabs.findIndex((t) => t.dataset.filterTab === 'All');
+      if (allTabIdx >= 0) selectTab(allTabIdx);
+    }
+
+    const archiveSection = document.getElementById('archive');
+    if (archiveSection) {
+      archiveSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    trigger.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    openDrawer(trigger);
+    return true;
+  };
+
+  closeProjectDrawerFn = () => {
+    if (drawer && drawer.open) {
+      void closeTopLayer(drawer);
+    }
+  };
 }

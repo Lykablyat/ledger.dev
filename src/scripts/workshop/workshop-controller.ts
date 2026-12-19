@@ -1,7 +1,47 @@
-import { isWorkshopOpen, onWorkshopStateChange } from '../workshop-wipe';
+import { closeWorkshop, isWorkshopOpen, onWorkshopStateChange, openWorkshop } from '../workshop-wipe';
 import { WORKSHOP_TOOLS } from './registry';
 import type { WorkshopToolHandle } from './types';
 import { createWaveDock } from './wave-dock';
+
+let openToolFn: ((slugOrId?: string) => void) | null = null;
+let getActiveSlugFn: (() => string) | null = null;
+
+function parseWorkshopHash(hash: string): { isWorkshop: boolean; toolIndex: number | null } {
+  const cleaned = hash.replace(/^#/, '').trim().toLowerCase();
+  if (cleaned === 'workshop' || cleaned === 'workshop/') {
+    return { isWorkshop: true, toolIndex: 0 };
+  }
+  if (cleaned.startsWith('workshop/')) {
+    const slug = cleaned.slice('workshop/'.length).replace(/\/+$/, '');
+    const idx = WORKSHOP_TOOLS.findIndex(
+      (t) => t.slug.toLowerCase() === slug || t.id.toLowerCase() === slug
+    );
+    return { isWorkshop: true, toolIndex: idx >= 0 ? idx : 0 };
+  }
+  return { isWorkshop: false, toolIndex: null };
+}
+
+function syncWorkshopHash(open: boolean, index: number): void {
+  const current = window.location.hash;
+  if (open) {
+    const entry = WORKSHOP_TOOLS[index];
+    if (!entry) return;
+    const target = `#workshop/${entry.slug}`;
+    if (current.toLowerCase() !== target.toLowerCase()) {
+      window.history.replaceState(null, '', target);
+    }
+  } else if (current.toLowerCase().startsWith('#workshop')) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+}
+
+export function openWorkshopTool(slugOrId?: string): void {
+  openToolFn?.(slugOrId);
+}
+
+export function getActiveWorkshopSlug(): string {
+  return getActiveSlugFn?.() ?? WORKSHOP_TOOLS[0]?.slug ?? 'md';
+}
 
 export function initWorkshopController(): void {
   const layer = document.querySelector<HTMLElement>('[data-workshop-layer]');
@@ -19,6 +59,7 @@ export function initWorkshopController(): void {
   let hoveredIndex: number | null = null;
   let activeHandle: WorkshopToolHandle | null = null;
   let loadToken = 0;
+  let applyingHash = false;
 
   const syncCaption = () => {
     const previewIdx = hoveredIndex !== null ? hoveredIndex : activeIndex;
@@ -78,15 +119,22 @@ export function initWorkshopController(): void {
     syncCaption();
   };
 
-  const selectTool = (index: number) => {
+  const selectTool = (index: number, options?: { syncHash?: boolean }) => {
     const clamped = Math.max(0, Math.min(WORKSHOP_TOOLS.length - 1, index));
+    const shouldSyncHash = (options?.syncHash ?? true) && !applyingHash;
     if (clamped === activeIndex && activeHandle) {
       syncCaption();
+      if (shouldSyncHash && isWorkshopOpen()) {
+        syncWorkshopHash(true, activeIndex);
+      }
       return;
     }
     activeIndex = clamped;
     dock.setSelectedIndex(activeIndex);
     if (isWorkshopOpen() && !document.hidden) {
+      if (shouldSyncHash) {
+        syncWorkshopHash(true, activeIndex);
+      }
       void mountActive();
     } else {
       syncCaption();
@@ -101,7 +149,7 @@ export function initWorkshopController(): void {
       glyphId: t.glyphId,
     })),
     initialIndex: activeIndex,
-    onSelect: selectTool,
+    onSelect: (idx) => selectTool(idx),
     onHoverChange: (nextHover) => {
       hoveredIndex = nextHover;
       syncCaption();
@@ -117,6 +165,9 @@ export function initWorkshopController(): void {
 
   // Strict lifecycle gating -> 0% background CPU/GPU drain when Workshop is closed or hidden
   onWorkshopStateChange((open) => {
+    if (!applyingHash) {
+      syncWorkshopHash(open, activeIndex);
+    }
     if (open) {
       void mountActive();
       dock.start();
@@ -138,5 +189,60 @@ export function initWorkshopController(): void {
     }
   });
 
+  openToolFn = (slugOrId?: string) => {
+    if (slugOrId) {
+      const key = slugOrId.toLowerCase();
+      const idx = WORKSHOP_TOOLS.findIndex(
+        (t) => t.slug.toLowerCase() === key || t.id.toLowerCase() === key
+      );
+      if (idx >= 0) {
+        activeIndex = idx;
+        dock.setSelectedIndex(activeIndex);
+        syncCaption();
+      }
+    }
+    if (isWorkshopOpen()) {
+      selectTool(activeIndex, { syncHash: true });
+    } else {
+      openWorkshop();
+      syncWorkshopHash(true, activeIndex);
+    }
+  };
+
+  getActiveSlugFn = () => WORKSHOP_TOOLS[activeIndex]?.slug ?? 'md';
+
+  const applyHash = (initial: boolean) => {
+    const parsed = parseWorkshopHash(window.location.hash);
+    if (parsed.isWorkshop) {
+      const targetIndex = parsed.toolIndex ?? 0;
+      applyingHash = true;
+      try {
+        activeIndex = targetIndex;
+        dock.setSelectedIndex(activeIndex);
+        syncCaption();
+        if (!isWorkshopOpen()) {
+          openWorkshop();
+        } else {
+          void mountActive();
+        }
+      } finally {
+        applyingHash = false;
+      }
+      if (initial) {
+        syncWorkshopHash(true, activeIndex);
+      }
+    } else if (!initial && isWorkshopOpen()) {
+      applyingHash = true;
+      try {
+        closeWorkshop();
+      } finally {
+        applyingHash = false;
+      }
+    }
+  };
+
+  window.addEventListener('hashchange', () => applyHash(false));
+
   syncCaption();
+  applyHash(true);
 }

@@ -16,6 +16,7 @@ specs:
   - label: "Focus"
     value: "GPU shaders & physics specimens"
 schematic: "aetherium-rust-ui"
+screenshot: "/projects/aetherium-rust-ui.webp"
 github: "https://github.com/Lykablyat/aetherium-rust-ui"
 ---
 

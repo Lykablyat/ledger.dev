@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full-bleed matte slate canvas for maskable safe zone (center 68%) -->
+  <rect width="512" height="512" fill="#0E1116"/>
+  <g transform="translate(82 82) scale(0.68)">
+    <path d="M156 112 H232 V328 H364 V398 H156 Z" fill="#EEF1F4"/>
+    <circle cx="348" cy="144" r="26" fill="#E86A17"/>
+    <rect x="156" y="420" width="208" height="12" fill="#E86A17"/>
+  </g>
+</svg>

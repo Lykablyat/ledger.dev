@@ -16,6 +16,7 @@ specs:
   - label: "Inference"
     value: "Local GGUF/ONNX (STT, TTS, VLM)"
 schematic: "operation-marvin"
+screenshot: "/projects/operation-marvin.webp"
 ---
 
 ## Overview

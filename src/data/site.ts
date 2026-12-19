@@ -27,10 +27,10 @@ export const SITE: SiteConfig = {
   email: 'emreduzcan@gmail.com',
   emailHref: 'mailto:emreduzcan@gmail.com',
   location: 'Kırklareli, TR',
-  siteUrl: 'https://Lykablyat.github.io',
-  ogTitle: 'Emre Düzcan (Ledger) — Software & Systems Engineer',
+  siteUrl: 'https://lykablyat.github.io',
+  ogTitle: 'Emre Düzcan / Ledger — Portfolio & Offline Workshop',
   ogDescription:
-    'Personal portfolio & project lab of Emre Düzcan ("Ledger"): Rust native systems, raw C tooling, zero-knowledge P2P, offline 3D inspection, and STM32 embedded telemetry.',
-  ogImage: '/og-image.svg',
-  ogImageAlt: 'Tektronix field manual technical card for Emre Düzcan (Ledger) — Software & Systems Engineer',
+    'Personal portfolio & offline Workshop of Emre Düzcan (Ledger): Rust native systems, zero-knowledge P2P, 3D geometry tooling, and local-first utilities.',
+  ogImage: '/og-card.png',
+  ogImageAlt: 'Emre Düzcan / Ledger — Portfolio & Offline Workshop',
 };

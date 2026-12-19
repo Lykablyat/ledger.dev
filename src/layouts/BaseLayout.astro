@@ -18,6 +18,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const canonicalBase = Astro.site ?? SITE.siteUrl;
 const canonicalUrl = new URL(Astro.url.pathname, canonicalBase).toString();
 const faviconUrl = `${base}favicon.svg`;
+const manifestUrl = `${base}manifest.webmanifest`;
+const appleIconUrl = `${base}icons/icon-192.png`;
+const swUrl = `${base}sw.js`;
 const ogImageUrl = new URL(`${base}${SITE.ogImage.replace(/^\//, '')}`, canonicalBase).toString();
 ---
 
@@ -26,20 +29,23 @@ const ogImageUrl = new URL(`${base}${SITE.ogImage.replace(/^\//, '')}`, canonica
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E1012" />
+    <meta name="theme-color" content="#0E1116" />
     <meta name="color-scheme" content="dark" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href={faviconUrl} />
+    <link rel="apple-touch-icon" href={appleIconUrl} />
+    <link rel="manifest" href={manifestUrl} />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Emre Düzcan" />
+    <meta property="og:site_name" content="Emre Düzcan / Ledger" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={SITE.ogImageAlt} />
@@ -49,6 +55,7 @@ const ogImageUrl = new URL(`${base}${SITE.ogImage.replace(/^\//, '')}`, canonica
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={SITE.ogImageAlt} />
 
     <!-- Fonts: Barlow Condensed, DM Sans, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -61,5 +68,12 @@ const ogImageUrl = new URL(`${base}${SITE.ogImage.replace(/^\//, '')}`, canonica
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <slot />
+    <script is:inline define:vars={{ swUrl, swScope: base }}>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
+        });
+      }
+    </script>
   </body>
 </html>
