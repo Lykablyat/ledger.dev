@@ -40,14 +40,13 @@ function smoothstep(t: number): number {
 }
 
 export function initHeroGraticule(): void {
-  const hero = document.querySelector<HTMLElement>('[data-hero]');
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-hero-graticule]');
-  if (!hero || !canvas) return;
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-portfolio-bg]');
+  if (!canvas) return;
 
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
 
-  const plate = hero.querySelector<HTMLElement>('[data-hero-plate]');
+  const plate = document.querySelector<HTMLElement>('[data-hero-plate]');
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   let width = 0;
@@ -55,7 +54,6 @@ export function initHeroGraticule(): void {
   let dpr = 1;
   let cells: DashCell[] = [];
 
-  let inView = true;
   let rafId = 0;
   let lastTime = 0;
 
@@ -68,10 +66,11 @@ export function initHeroGraticule(): void {
   let strength = 0;
   let targetStrength = 0;
 
+  const isDrawerOpen = () => Boolean(document.querySelector('dialog[open]'));
+
   const buildGrid = () => {
-    const rect = hero.getBoundingClientRect();
-    width = Math.max(1, Math.round(rect.width));
-    height = Math.max(1, Math.round(rect.height));
+    width = Math.max(1, window.innerWidth);
+    height = Math.max(1, window.innerHeight);
     dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.round(width * dpr);
@@ -132,7 +131,7 @@ export function initHeroGraticule(): void {
   };
 
   const tick = (now: number) => {
-    if (!inView || isLabOpen()) {
+    if (isLabOpen() || isDrawerOpen()) {
       stopLoop();
       return;
     }
@@ -229,7 +228,7 @@ export function initHeroGraticule(): void {
   };
 
   const ensureLoop = () => {
-    if (reducedMotionQuery.matches || !inView || isLabOpen()) return;
+    if (reducedMotionQuery.matches || isLabOpen() || isDrawerOpen()) return;
     if (!rafId) {
       lastTime = 0;
       rafId = requestAnimationFrame(tick);
@@ -240,15 +239,18 @@ export function initHeroGraticule(): void {
   buildGrid();
   drawFrame();
 
-  // Resize observer (always keep static grid crisp)
-  const resizeObserver = new ResizeObserver(() => {
-    buildGrid();
-    drawFrame();
-    if (pointerInside && !overPlate && !reducedMotionQuery.matches) {
-      ensureLoop();
-    }
-  });
-  resizeObserver.observe(hero);
+  // Resize listener (always keep static grid crisp)
+  window.addEventListener(
+    'resize',
+    () => {
+      buildGrid();
+      drawFrame();
+      if (pointerInside && !overPlate && !reducedMotionQuery.matches) {
+        ensureLoop();
+      }
+    },
+    { passive: true }
+  );
 
   // Respect reduced motion: never attach animation listeners
   if (reducedMotionQuery.matches) {
@@ -256,9 +258,8 @@ export function initHeroGraticule(): void {
   }
 
   const updateTargetFromEvent = (event: PointerEvent) => {
-    const rect = hero.getBoundingClientRect();
-    targetX = event.clientX - rect.left;
-    targetY = event.clientY - rect.top;
+    targetX = event.clientX;
+    targetY = event.clientY;
 
     if (!pointerInside) {
       curX = targetX;
@@ -270,9 +271,8 @@ export function initHeroGraticule(): void {
     ensureLoop();
   };
 
-  hero.addEventListener('pointerenter', updateTargetFromEvent);
-  hero.addEventListener('pointermove', updateTargetFromEvent);
-  hero.addEventListener('pointerleave', () => {
+  window.addEventListener('pointermove', updateTargetFromEvent, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => {
     pointerInside = false;
     overPlate = false;
     targetStrength = 0;
@@ -294,28 +294,27 @@ export function initHeroGraticule(): void {
     });
   }
 
-  // Pause when Hero scrolls out of viewport
-  const intersectionObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        inView = entry.isIntersecting;
-        if (!inView) {
-          stopLoop();
-        } else if (pointerInside && !overPlate) {
-          ensureLoop();
-        }
-      }
-    },
-    { threshold: 0.01 }
-  );
-  intersectionObserver.observe(hero);
-
   // Pause immediately when Blueprint Lab overlay opens
   onLabStateChange((open) => {
     if (open) {
       stopLoop();
-    } else if (inView && pointerInside && !overPlate) {
+    } else if (pointerInside && !overPlate && !isDrawerOpen()) {
       ensureLoop();
     }
   });
+
+  // Pause immediately when a project detail drawer <dialog> opens
+  const drawers = document.querySelectorAll<HTMLDialogElement>('dialog.project-drawer');
+  if (drawers.length > 0) {
+    const drawerObserver = new MutationObserver(() => {
+      if (isDrawerOpen()) {
+        stopLoop();
+      } else if (pointerInside && !overPlate && !isLabOpen()) {
+        ensureLoop();
+      }
+    });
+    for (const drawer of drawers) {
+      drawerObserver.observe(drawer, { attributes: true, attributeFilter: ['open'] });
+    }
+  }
 }

@@ -19,6 +19,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
 
 <BaseLayout>
   <main id="main-content" tabindex="-1">
+    <canvas class="portfolio-bg-canvas" data-portfolio-bg aria-hidden="true"></canvas>
     <Hero />
     <PillarsStack />
     <ProjectArchive projects={renderedProjects} />
@@ -28,7 +29,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
 </BaseLayout>
 
 <script>
-  import { initHeroGraticule } from '../scripts/hero-graticule';
+  import { initPortfolioBg } from '../scripts/portfolio-bg';
   import { initHeroScroll } from '../scripts/hero-scroll';
   import { initHeroTiltCard } from '../scripts/hero-tilt-card';
   import { initPillarsStack } from '../scripts/pillars-stack';
@@ -36,7 +37,7 @@ const renderedProjects: RenderedProject[] = await Promise.all(
   import { initLabWipe } from '../scripts/lab-wipe';
   import { initLabController } from '../scripts/lab/lab-controller';
 
-  initHeroGraticule();
+  initPortfolioBg();
   initHeroScroll();
   initHeroTiltCard();
   initPillarsStack();
