@@ -2035,6 +2035,123 @@
   }
 }
 
+/* Tool 7: Universal File Converter (Anything -> PDF) */
+.ws-conv-badge {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #2A313C;
+  border-radius: 3px;
+  background: #0E1116;
+}
+
+.ws-conv-note {
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid #2A313C;
+  background: #12161D;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.ws-conv-preview-wrap {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.9rem;
+  background: #0B0E13;
+}
+
+.ws-conv-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.ws-conv-paper {
+  max-width: 794px;
+  margin-inline: auto;
+  padding: 2rem 2.25rem;
+  background: #FFFFFF;
+  color: #11161D;
+  border-radius: 3px;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.ws-conv-paper--mono {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.ws-conv-paper pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+}
+
+.ws-conv-paper table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.76rem;
+}
+
+.ws-conv-paper th,
+.ws-conv-paper td {
+  border: 1px solid #CBD5E1;
+  padding: 0.35rem 0.55rem;
+  text-align: left;
+}
+
+.ws-conv-slides {
+  display: grid;
+  gap: 1rem;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.ws-conv-slide {
+  aspect-ratio: 16 / 9;
+  padding: 1.75rem 2.25rem;
+  background: #FFFFFF;
+  color: #11161D;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow: hidden;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+
+.ws-conv-slide-num {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: #64748B;
+}
+
+.ws-conv-slide h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.ws-conv-slide ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.ws-conv-slide-empty {
+  margin: auto 0;
+  color: #64748B;
+  font-style: italic;
+}
+
 /* Bottom Continuous Gaussian Wave Dock */
 .workshop-dock-zone {
   margin-top: auto;

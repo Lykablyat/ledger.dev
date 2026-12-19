@@ -136,6 +136,17 @@ float sd_dock_glyph(vec2 q, int gid) {
     float finders = min(min(fTL, fTR), min(fBL, min(cTL, min(cTR, cBL))));
     float data = min(min(d1, d2), min(d3, d4));
     return min(finders, data);
+  } else if (gid == 6) {
+    // Converter: crisp opposing transfer arrows (Anything -> PDF)
+    float topBar = sd_segment(q, vec2(-0.34, -0.17), vec2(0.32, -0.17));
+    float topTipA = sd_segment(q, vec2(0.16, -0.33), vec2(0.34, -0.17));
+    float topTipB = sd_segment(q, vec2(0.16, -0.01), vec2(0.34, -0.17));
+    float botBar = sd_segment(q, vec2(-0.32, 0.17), vec2(0.34, 0.17));
+    float botTipA = sd_segment(q, vec2(-0.16, 0.01), vec2(-0.34, 0.17));
+    float botTipB = sd_segment(q, vec2(-0.16, 0.33), vec2(-0.34, 0.17));
+    float dTop = min(topBar, min(topTipA, topTipB));
+    float dBot = min(botBar, min(botTipA, botTipB));
+    return min(dTop, dBot) - 0.052;
   } else {
     float outer = (abs(q.x) + abs(q.y) - 0.42) * 0.7071;
     float inner = (abs(q.x) + abs(q.y) - 0.24) * 0.7071;

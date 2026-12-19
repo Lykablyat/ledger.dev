@@ -41,4 +41,10 @@ export const WORKSHOP_TOOLS: readonly WorkshopToolEntry[] = [
     glyphId: 5,
     load: async () => (await import('./tools/qr-generator')).createQrGenerator,
   },
+  {
+    id: 'converter',
+    label: 'Converter',
+    glyphId: 6,
+    load: async () => (await import('./tools/universal-converter')).createUniversalConverter,
+  },
 ];
