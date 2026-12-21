@@ -17,7 +17,7 @@ specs:
     value: "Local-network POS & tab state"
 schematic: "open-adisyon"
 screenshot: "/projects/open-adisyon.webp"
-github: "https://github.com/Lykablyat/openadisyon"
+github: "https://github.com/byLedger/openadisyon"
 ---
 
 ## Overview

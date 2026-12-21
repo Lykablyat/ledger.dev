@@ -17,7 +17,7 @@ specs:
     value: "Flutter/Dart + custom GLSL shaders"
 schematic: "finance-ledger"
 screenshot: "/projects/finance-ledger.webp"
-github: "https://github.com/Lykablyat/financeledger-v1-archived"
+github: "https://github.com/byLedger/financeledger-v1-archived"
 githubLabel: "View v1 Archive"
 ---
 

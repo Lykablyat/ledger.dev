@@ -29,7 +29,7 @@ export function createQrGenerator(container: HTMLElement): WorkshopToolHandle {
       <div class="ws-qr-fields" data-qr-panel="text">
         <label class="ws-field">
           <span class="ws-pane-label">Payload</span>
-          <textarea class="ws-textarea" data-qr-text spellcheck="false" placeholder="https://lykablyat.github.io/ledger.dev/">https://lykablyat.github.io/ledger.dev/</textarea>
+          <textarea class="ws-textarea" data-qr-text spellcheck="false" placeholder="https://byledger.github.io/ledger.dev/">https://byledger.github.io/ledger.dev/</textarea>
         </label>
       </div>
 

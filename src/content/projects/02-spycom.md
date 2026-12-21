@@ -17,7 +17,7 @@ specs:
     value: "Local-only peer keys"
 schematic: "spycom"
 screenshot: "/projects/spycom.webp"
-github: "https://github.com/Lykablyat/spycom-v1-archived"
+github: "https://github.com/byLedger/spycom-v1-archived"
 githubLabel: "View v1 Archive"
 ---
 

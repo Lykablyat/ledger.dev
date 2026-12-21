@@ -7,7 +7,6 @@ import { SITE } from '../data/site';
     <div class="hero-content">
       <h1 id="hero-title" class="hero-title">
         <span class="hero-name-row">{SITE.name}</span>
-        <span class="hero-alias-row">a.k.a. {SITE.callsign}</span>
         <span class="hero-alias-row">
           a.k.a.{' '}
           <a
@@ -15,7 +14,7 @@ import { SITE } from '../data/site';
             href={SITE.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-          >Lykablyat</a>
+          >{SITE.callsign}</a>
         </span>
       </h1>
 

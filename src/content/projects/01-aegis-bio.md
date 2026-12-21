@@ -17,7 +17,7 @@ specs:
   - label: "Targets"
     value: "Desktop & Mobile"
 schematic: "aegis-bio"
-github: "https://github.com/Lykablyat/aegis-bio"
+github: "https://github.com/byLedger/aegis-bio"
 ---
 
 ## Overview
